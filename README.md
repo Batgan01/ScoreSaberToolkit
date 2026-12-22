@@ -7,7 +7,7 @@ ScoreSaber Toolkit is an unofficial Beat Saber tool that runs in your browser.
 - **Compare** star ratings across Default, current PPv3 and previous PPv3 versions.
 - **Playlist Generator** creates custom playlists by star range using Default or PPv3 ratings.
 
-The website checks for PPv3 updates every six hours. Reload the page to see the latest available data.
+The website checks for PPv3 updates every 12 hours (00:15 and 12:15 KST). Reload the page to see the latest available data.
 
 ## Optional Setup
 
