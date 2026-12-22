@@ -1,88 +1,90 @@
-name: Update PPv3 on dev-ppv3
+name: Update PPv3
 on:
   push:
-    branches: [dev-ppv3]
+    branches: [main]
+  schedule:
+    # 00:15, 06:15, 12:15 and 18:15 KST
+    - cron: '15 3,9,15,21 * * *'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
 concurrency:
-  group: update-ppv3-dev
+  group: ppv3-main
   cancel-in-progress: false
 
 jobs:
-  update-ppv3:
-    if: github.ref == 'refs/heads/dev-ppv3'
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - run: npm ci --prefix Viewer --ignore-scripts
-      - run: dotnet publish ScoreSaberDownloader.csproj -c Release -o dist
-      - run: ./dist/ScoreSaberDownloader.exe --update-ppv3
-      - run: node Viewer/build.mjs --pages-only
-      - run: node Viewer/database-test.mjs
-      - name: Commit only PPv3 data
+      - if: github.event_name != 'push'
+        run: dotnet publish ScoreSaberDownloader.csproj -c Release -o dist
+      - if: github.event_name != 'push'
+        run: ./dist/ScoreSaberDownloader.exe --update-ppv3
+      - id: check
+        name: Check for PPv3 changes
         shell: pwsh
         run: |
           git diff --exit-code -- dist/Database/Default.json dist/PlaylistData/Default.js dist/PlaylistData/Default.version.js
           if ($LASTEXITCODE -ne 0) { throw 'Default changed' }
-          git diff --quiet -- dist/Database/PPv3.json
-          if ($LASTEXITCODE -eq 0) {
-            Write-Host 'PPv3 unchanged. Skipping commit and push.'
-            exit 0
+          if ($env:GITHUB_EVENT_NAME -ne 'push') {
+            git diff --quiet -- dist/Database/PPv3.json
+            if ($LASTEXITCODE -eq 0) {
+              Write-Host 'PPv3 unchanged. Skipping commit, push and deployment.'
+              exit 0
+            }
+            if ($LASTEXITCODE -ne 1) { throw 'PPv3 comparison failed' }
           }
-          if ($LASTEXITCODE -ne 1) { throw 'PPv3 comparison failed' }
+          'publish=true' >> $env:GITHUB_OUTPUT
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.publish == 'true'
+        with:
+          node-version: '24'
+      - if: steps.check.outputs.publish == 'true'
+        run: npm ci --prefix Viewer --ignore-scripts
+      - if: steps.check.outputs.publish == 'true'
+        run: node Viewer/build.mjs --pages-only
+      - if: steps.check.outputs.publish == 'true'
+        run: node Viewer/database-test.mjs
+      - name: Commit only PPv3 data
+        if: github.event_name != 'push' && steps.check.outputs.publish == 'true'
+        shell: pwsh
+        run: |
           git add -- 'dist/Database/PPv3*.json' 'dist/PlaylistData/PPv3*.js' dist/PlaylistData/history.js 'docs/Data/PPv3*.json.gz' docs/Data/manifest.json
           if ($LASTEXITCODE -ne 0) { throw 'Staging failed' }
-          git diff --cached --quiet
-          if ($LASTEXITCODE -eq 0) { exit 0 }
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Refresh PPv3 database'
           if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
-          git push origin HEAD:refs/heads/dev-ppv3
+          git push origin HEAD:refs/heads/main
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.check.outputs.publish == 'true'
+        with:
+          path: docs
 
   deploy:
-    needs: update-ppv3
+    needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.publish.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: main
-          path: production
-          sparse-checkout: docs
-          persist-credentials: false
-      - uses: actions/checkout@v6
-        with:
-          ref: dev-ppv3
-          path: preview
-          sparse-checkout: docs
-          persist-credentials: false
-      - name: Assemble production and development sites
-        run: |
-          test -s production/docs/index.html
-          test -s preview/docs/index.html
-          test -s preview/docs/Data/manifest.json
-          test ! -e production/docs/dev
-          cp -R production/docs site
-          cp -R preview/docs site/dev
-          cmp production/docs/index.html site/index.html
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: site
       - id: publish
         uses: actions/deploy-pages@v4
