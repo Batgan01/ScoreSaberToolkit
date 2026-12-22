@@ -50,7 +50,7 @@ implementation and maintenance of this project.
 
 On push to `dev-ppv3`, the Windows workflow builds the Downloader, runs
 `ScoreSaberDownloader.exe --update-ppv3`, builds the web data, tests it in
-Chrome and pushes PPv3 changes back to that branch. It does not deploy Pages.
+Chrome and pushes PPv3 changes back to that branch. It then deploys main's docs at the Pages root and the updated development site at /dev/. A main-only push does not trigger this workflow.
 The CLI skips the Viewer build. Run `npm ci --prefix Viewer` and
 `node Viewer/build.mjs --pages-only` to regenerate the web version locally.
 

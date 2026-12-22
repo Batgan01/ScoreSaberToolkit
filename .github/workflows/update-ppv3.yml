@@ -42,3 +42,41 @@ jobs:
           git commit -m 'Refresh PPv3 database'
           if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
           git push origin HEAD:refs/heads/dev-ppv3
+
+  deploy:
+    needs: update-ppv3
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          path: production
+          sparse-checkout: docs
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: dev-ppv3
+          path: preview
+          sparse-checkout: docs
+          persist-credentials: false
+      - name: Assemble production and development sites
+        run: |
+          test -s production/docs/index.html
+          test -s preview/docs/index.html
+          test -s preview/docs/Data/manifest.json
+          test ! -e production/docs/dev
+          cp -R production/docs site
+          cp -R preview/docs site/dev
+          cmp production/docs/index.html site/index.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: publish
+        uses: actions/deploy-pages@v4
