@@ -1,6 +1,6 @@
 # ScoreSaber Toolkit
 
-[**Open ScoreSaber Toolkit**](https://batgan01.github.io/ScoreSaberToolkit/) · [Run locally](LOCAL.md)
+<https://batgan01.github.io/ScoreSaberToolkit/>
 
 ScoreSaber Toolkit is an unofficial Beat Saber tool that runs in your browser.
 
@@ -8,6 +8,10 @@ ScoreSaber Toolkit is an unofficial Beat Saber tool that runs in your browser.
 - **Playlist Generator** creates custom playlists by star range using Default or PPv3 ratings.
 
 The website checks for PPv3 updates every six hours. Reload the page to see the latest available data.
+
+## Optional Setup
+
+For offline use or manual database updates, [run ScoreSaber Toolkit locally](LOCAL.md).
 
 ## AI Assistance Disclaimer
 
