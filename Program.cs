@@ -14,12 +14,13 @@ if (args is ["--register"])
     Console.WriteLine(command.GetValue(""));
     return 0;
 }
-var automatic = args is ["scoresaber-manager://update-all/"];
+var ppv3Only = args is ["--update-ppv3"];
+var automatic = ppv3Only || args is ["scoresaber-manager://update-all/"];
 if (args.Length > 0 && !automatic) return 2;
 using var updateLock = new Semaphore(1, 1, @"Local\ScoreSaberManager.Update");
 void Report(string state)
 {
-    if (!automatic) return;
+    if (!automatic || ppv3Only) return;
     try { PlaylistSync.Report(root, state); }
     catch (Exception e) { Console.Error.WriteLine(e.Message); }
 }
@@ -92,7 +93,7 @@ while (true)
         }
         Console.Write("\n[1] Update All\n[2] Update Default\n[3] Update PPv3\n[4] Database Information\n[5] Open Database Folder\n[0] Exit\n> ");
     }
-    var choice = automatic ? "1" : Console.ReadLine()?.Trim();
+    var choice = ppv3Only ? "3" : automatic ? "1" : Console.ReadLine()?.Trim();
     if (choice is null or "0") return 0;
     if (choice == "4")
     {
@@ -154,15 +155,15 @@ while (true)
                 Log($"{realm} {message} {view.State} {e}");
             }
         }
-        if (!failed && !cts.IsCancellationRequested)
+        if (!ppv3Only && !failed && !cts.IsCancellationRequested)
         {
             try
             {
                 if (await ViewerBuild.RunAsync(root, directory, cts.Token))
                 {
                     buildState = "built";
-                    Console.WriteLine("Build complete: dist, Lite and docs/index.html");
-                    Log("Viewer, Lite and Pages build complete");
+                    Console.WriteLine("Build complete: dist and docs/index.html");
+                    Log("Viewer and Pages build complete");
                 }
                 else
                     Console.WriteLine("Viewer build skipped. Requires the project layout, default Database folder and Viewer/node_modules.");

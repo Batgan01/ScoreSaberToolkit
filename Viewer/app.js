@@ -380,7 +380,16 @@ function unpack(base64){
   const bytes=Uint8Array.from(atob(base64),x=>x.charCodeAt(0))
   return JSON.parse(fflate.strFromU8(fflate.gunzipSync(bytes)))
 }
-const embedded=$('snapshot').textContent.trim()
+const webViewer=!$('update')
+async function webDatabase(id,version=id){
+  if(!/^(Default|PPv3(_\d{8}_\d{6}_\d{7}(_\d+)?)?)$/.test(id)) throw Error(id)
+  const res=await fetch('./Data/'+id+'.json.gz?v='+encodeURIComponent(version))
+  if(!res.ok) throw Error(id+' HTTP '+res.status)
+  const bytes=new Uint8Array(await res.arrayBuffer())
+  const db=JSON.parse(fflate.strFromU8(bytes[0]===31?fflate.gunzipSync(bytes):bytes))
+  if(db.realm!==id.split('_')[0]||version!==id&&db.updatedAt!==version) throw Error(id+' DB mismatch')
+  return db
+}
 const timestamp=utc=>utc.slice(0,19)+utc.slice(19).replace(/[.Z]/g,'').padEnd(7,'0')
 const versions=new Map(), pending=new Set()
 function loadLocal(file,nonce,onError){
@@ -405,7 +414,7 @@ window.playlistData=(id,version,payload)=>{
   }catch(e){$('hint').textContent=id+' '+t('동기화 실패')+' · '+e.message}
 }
 function sync(){
-  if(embedded||document.hidden||busy||$('modal').open) return
+  if(webViewer||document.hidden||busy||$('modal').open) return
   for(const file of ['history','Default.version','PPv3.version'])
     loadLocal(file,Date.now())
 }
@@ -435,11 +444,11 @@ window.playlistUpdate=(time,state)=>{
     return
   }
   sync()
-  notice(({built:'DB 갱신 및 Lite와 Pages 빌드 완료',buildFailed:'DB 저장 완료 · 빌드 실패 · downloader.log를 확인하세요.',
+  notice(({built:'DB 갱신 및 Pages 빌드 완료',buildFailed:'DB 저장 완료 · 빌드 실패 · downloader.log를 확인하세요.',
     done:'Default와 PPv3 갱신 완료',failed:'갱신 오류 · downloader.log를 확인하세요.',
     cancelled:'갱신을 취소했습니다.',busy:'이미 갱신 중입니다.'})[state]||'상태 확인 실패',true)
 }
-if(!embedded) $('update').onclick=()=>{
+if(!webViewer) $('update').onclick=()=>{
   started=Date.now()
   acknowledged=false
   $('update').disabled=true
@@ -464,10 +473,12 @@ async function init(){
   addRange()
   await Promise.all([document.fonts.load('700 200px Inter','10.25'),$('badge').decode()])
   ready=true
-  if(embedded){
-    const lite=JSON.parse(embedded)
-    install(Object.values(lite.current).map(entry=>unpack(entry.payload)),'내장')
-    window.liteHistory(lite.history)
+  if(webViewer){
+    const response=await fetch('./Data/manifest.json',{cache:'no-cache'})
+    if(!response.ok) throw Error('manifest HTTP '+response.status)
+    const {current,history}=await response.json()
+    install(await Promise.all(['Default','PPv3'].map(id=>webDatabase(id,current[id]))),'웹')
+    window.viewerHistory(history)
     return
   }
   $('sources').textContent=t('DB가 없습니다. Downloader를 실행하세요.')

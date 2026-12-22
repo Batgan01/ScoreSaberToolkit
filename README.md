@@ -45,3 +45,15 @@ Back up local database changes before running `git pull`. The repository include
 AI tools were used to assist with code generation, debugging,
 and documentation. The author is responsible for the final
 implementation and maintenance of this project.
+
+## Development branch
+
+On push to `dev-ppv3`, the Windows workflow builds the Downloader, runs
+`ScoreSaberDownloader.exe --update-ppv3`, builds the web data, tests it in
+Chrome and pushes PPv3 changes back to that branch. It does not deploy Pages.
+The CLI skips the Viewer build. Run `npm ci --prefix Viewer` and
+`node Viewer/build.mjs --pages-only` to regenerate the web version locally.
+
+Serve `docs/` over HTTP. The Viewer reads `Data/manifest.json`, fetches
+Default and PPv3 on startup, and downloads historical databases on demand.
+For offline use, open the local Viewer in `dist/` with its PlaylistData folder.

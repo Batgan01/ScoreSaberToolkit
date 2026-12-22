@@ -68,15 +68,6 @@ selectors.forEach((el,i)=>el.onchange=()=>{
 $('swap').onclick=()=>choose(pair[1],pair[0])
 $('baseline').onclick=()=>choose('Default','PPv3')
 $('previous').onclick=()=>choose(previousId(),'PPv3')
-const bundled=new Map()
-const asStamp=utc=>timestamp(utc).replace(/[-:]/g,'').replace('T','_').replace(/(\d{7})$/,'_$1')
-window.liteHistory=entries=>{
-  const list=entries.map(({realm,updatedAt,payload,id=realm+'_'+asStamp(updatedAt)})=>{
-    bundled.set(id,payload)
-    return {id,key:id}
-  })
-  window.viewerHistory(list)
-}
 const stamp=id=>id.slice(id.indexOf('_')+1)
 window.viewerHistory=entries=>{
   const seen=new Set(),ids=[]
@@ -92,9 +83,9 @@ window.viewerHistory=entries=>{
 window.viewerSnapshot=(id,payload)=>{
   if(!pair.includes(id))return
   try{
-    const db=validate(unpack(payload))
-    if(db.realm!=='PPv3'&&!bundled.has(id)) throw Error(t('PPv3 데이터가 아닙니다.'))
-    snapshots.set(id,{...db,source:bundled.has(id)?'내장':'이력'})
+    const db=validate(webViewer?payload:unpack(payload))
+    if(db.realm!=='PPv3') throw Error(t('PPv3 데이터가 아닙니다.'))
+    snapshots.set(id,{...db,source:'이력'})
     refresh(true)
   }catch(e){$('sources').textContent=t('이력 오류')+' · '+e.message}
 }
@@ -114,9 +105,15 @@ function refresh(reset=false){
     data=[]
     $('changes').hidden=true
     apply(true)
-    for(const id of pair) if(bundled.has(id)&&!snapshots.has(id))return window.viewerSnapshot(id,bundled.get(id))
-    for(const id of pair) if(historyIds.includes(id)&&!snapshots.has(id))
-      loadLocal(id,Date.now(),()=>{if(pair.includes(id)) $('sources').textContent=t('이력을 열 수 없습니다. Downloader를 다시 실행하세요.')})
+    for(const id of pair) if(historyIds.includes(id)&&!snapshots.has(id)){
+      if(webViewer){
+        if(pending.has(id)) continue
+        pending.add(id)
+        webDatabase(id).then(db=>window.viewerSnapshot(id,db)).catch(e=>{
+          if(pair.includes(id)) $('sources').textContent=t('이력 오류')+' · '+e.message
+        }).finally(()=>pending.delete(id))
+      }else loadLocal(id,Date.now(),()=>{if(pair.includes(id)) $('sources').textContent=t('이력을 열 수 없습니다. Downloader를 다시 실행하세요.')})
+    }
     return
   }
   const [old,current]=dbs.map(db=>lookup(db.entries))

@@ -1,0 +1,44 @@
+name: Update PPv3 on dev-ppv3
+on:
+  push:
+    branches: [dev-ppv3]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: update-ppv3-dev
+  cancel-in-progress: false
+
+jobs:
+  update-ppv3:
+    if: github.ref == 'refs/heads/dev-ppv3'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix Viewer --ignore-scripts
+      - run: dotnet publish ScoreSaberDownloader.csproj -c Release -o dist
+      - run: ./dist/ScoreSaberDownloader.exe --update-ppv3
+      - run: node Viewer/build.mjs --pages-only
+      - run: node Viewer/database-test.mjs
+      - name: Commit only PPv3 data
+        shell: pwsh
+        run: |
+          git diff --exit-code -- dist/Database/Default.json dist/PlaylistData/Default.js dist/PlaylistData/Default.version.js
+          if ($LASTEXITCODE -ne 0) { throw 'Default changed' }
+          git add -- 'dist/Database/PPv3*.json' 'dist/PlaylistData/PPv3*.js' dist/PlaylistData/history.js 'docs/Data/PPv3*.json.gz' docs/Data/manifest.json
+          if ($LASTEXITCODE -ne 0) { throw 'Staging failed' }
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { exit 0 }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh PPv3 database'
+          if ($LASTEXITCODE -ne 0) { throw 'Commit failed' }
+          git push origin HEAD:refs/heads/dev-ppv3
