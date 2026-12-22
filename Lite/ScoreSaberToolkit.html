@@ -105,7 +105,7 @@ header>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #changeList{max-height:220px;overflow:auto;line-height:1.8}
 </style>
 <header><strong><i>✦</i> ScoreSaber <span>Toolkit</span></strong>
-<div><small id="status" hidden></small> <span id="language" role="group" aria-label="Language / 언어"><button lang="en" data-lang="en">EN</button><button lang="ko" data-lang="ko">KR</button></span> <button id="load">DB 불러오기</button> <button id="update" disabled title="Downloader로 Default 및 PPv3 갱신">↻ DB 갱신</button><input type="file" hidden multiple accept=".json" id="files"></div></header>
+<div><small id="status" hidden></small> <span id="language" role="group" aria-label="Language / 언어"><button lang="en" data-lang="en">EN</button><button lang="ko" data-lang="ko">KR</button></span> <button id="load">DB 불러오기</button> <input type="file" hidden multiple accept=".json" id="files"></div></header>
 <output id="notice" hidden aria-live="polite"></output>
 <nav id="workspace"><button id="compareTab" aria-pressed="true">Compare</button><button id="generatorTab" aria-pressed="false">Playlist Generator</button></nav>
 <main id="generator" hidden>
@@ -889,7 +889,7 @@ window.playlistUpdate=(time,state)=>{
   notice(({done:'Default와 PPv3 갱신 완료',failed:'갱신 오류 · downloader.log를 확인하세요.',
     cancelled:'갱신을 취소했습니다.',busy:'이미 갱신 중입니다.'})[state]||'상태 확인 실패',true)
 }
-$('update').onclick=()=>{
+if(!embedded) $('update').onclick=()=>{
   started=Date.now()
   acknowledged=false
   $('update').disabled=$('load').disabled=true
@@ -916,7 +916,6 @@ async function init(){
   ready=true
   if(embedded){
     const lite=JSON.parse(embedded)
-    $('update').hidden=true
     install(Object.values(lite.current).map(entry=>unpack(entry.payload)),'내장')
     window.liteHistory(lite.history)
     return

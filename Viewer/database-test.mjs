@@ -17,6 +17,8 @@ try{
   copyFileSync('../Lite/'+html,root+'Lite.html')
   await page.goto(pathToFileURL(root+'Lite.html').href)
   await page.waitForSelector('#results tr')
+  assert.equal(await page.locator('#update').count(),0)
+  assert(await page.isVisible('#load'))
   const ids=await page.locator('#sourceA option').evaluateAll(opts=>opts.slice(2).map(o=>o.value))
   for(const id of ids){
     await page.selectOption('#sourceA',id)
@@ -39,6 +41,7 @@ try{
     execFileSync(root+exe,[],{input:'0\n'})
     await page.goto(url)
     await page.waitForFunction(want=>['Default','PPv3'].every((realm,i)=>databases.get(realm)?.totalMaps===want[i]),expected)
+    assert(await page.isVisible('#update'))
     assert.equal(await page.locator('#snapshot').textContent(),'')
     console.log(await page.innerText('#sources'))
   }
