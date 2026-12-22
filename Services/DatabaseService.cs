@@ -92,17 +92,19 @@ public class DatabaseService(string directory, bool indent)
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes.ToArray()));
     }
 
-    // Compare all stored map fields, independent of API ordering and download time.
+    // Play counts are sampled only when another PPv3 field changes.
     private static bool SameContent(MapDatabase a, MapDatabase b)
     {
+        static IEnumerable<DifficultyData> Comparable(MapData map) =>
+            map.Difficulties.OrderBy(d => d.LeaderboardId).Select(d => d with { Plays = null });
+
         if (a.TotalMaps != b.TotalMaps) return false;
         var byId = a.Maps.ToDictionary(m => m.Id);
         foreach (var map in b.Maps)
         {
             if (!byId.TryGetValue(map.Id, out var old) ||
                 old != (map with { Difficulties = old.Difficulties }) ||
-                !old.Difficulties.OrderBy(d => d.LeaderboardId)
-                    .SequenceEqual(map.Difficulties.OrderBy(d => d.LeaderboardId)))
+                !Comparable(old).SequenceEqual(Comparable(map)))
                 return false;
         }
         return true;

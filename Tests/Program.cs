@@ -46,12 +46,15 @@ try
     Console.WriteLine("PASS unchanged PPv3 timestamp and ordering");
     var ds = current.Maps[0].Difficulties;
     ds[0] = ds[0] with { Plays = 999 };
-    await Save();
-    if ((await storage.LoadAsync(pp))!.Maps[0].Difficulties[0].Plays != 999)
-        throw new Exception("Play count change lost");
+    var unchanged = await storage.SaveAsync(current, pp, current.TotalMaps, default);
+    if (unchanged.UpdatedAt != kept.UpdatedAt || !original.SequenceEqual(File.ReadAllBytes(storage.FilePath(pp))))
+        throw new Exception("Play count alone rewrote PPv3");
+    Console.WriteLine("PASS PPv3 ignores play count changes");
     if (DatabaseService.Snapshots(folder.FullName).Any()) throw new Exception("Spurious history");
     ds[0] = ds[0] with { Stars = ds[0].Stars + 0.00001 };
     await Save();
+    if ((await storage.LoadAsync(pp))!.Maps[0].Difficulties[0] != ds[0])
+        throw new Exception("Star change with play count was not saved");
     ds[1] = ds[1] with { Status = "RANKED" };
     await Save();
     PlaylistSync.PublishHistory(folder.FullName, folder.FullName);
