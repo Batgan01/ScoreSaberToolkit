@@ -168,5 +168,7 @@
   "신규 11★ 진입": "New to 11★+",
   "신규 12★ 진입": "New to 12★+",
   "신규 13★ 진입": "New to 13★+",
-  "DB를 불러오세요.": "Load a database or run Downloader."
+  "DB를 불러오세요.": "Load a database or run Downloader.",
+  "DB 갱신 및 Lite와 Pages 빌드 완료": "Database updated. Lite and Pages built.",
+  "DB 저장 완료 · 빌드 실패 · downloader.log를 확인하세요.": "Database saved. Build failed. Check downloader.log."
 }

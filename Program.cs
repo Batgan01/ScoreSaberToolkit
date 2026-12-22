@@ -122,6 +122,7 @@ while (true)
         continue;
     }
     var failed = false;
+    var buildState = "done";
     Report("starting");
     using var cts = new CancellationTokenSource();
     void Cancel(object? sender, ConsoleCancelEventArgs e) { e.Cancel = true; cts.Cancel(); }
@@ -153,11 +154,32 @@ while (true)
                 Log($"{realm} {message} {view.State} {e}");
             }
         }
+        if (!failed && !cts.IsCancellationRequested)
+        {
+            try
+            {
+                if (await ViewerBuild.RunAsync(root, directory, cts.Token))
+                {
+                    buildState = "built";
+                    Console.WriteLine("Build complete: dist, Lite and docs/index.html");
+                    Log("Viewer, Lite and Pages build complete");
+                }
+                else
+                    Console.WriteLine("Viewer build skipped. Requires the project layout, default Database folder and Viewer/node_modules.");
+            }
+            catch (OperationCanceledException) when (cts.IsCancellationRequested) { }
+            catch (Exception e)
+            {
+                buildState = "buildFailed";
+                Console.Error.WriteLine($"Database saved, but Viewer build failed: {e.Message}");
+                Log($"Viewer build failed: {e}");
+            }
+        }
     }
     finally { Console.CancelKeyPress -= Cancel; updateLock.Release(); }
     if (automatic)
     {
-        Report(cts.IsCancellationRequested ? "cancelled" : failed ? "failed" : "done");
-        return failed || cts.IsCancellationRequested ? 1 : 0;
+        Report(cts.IsCancellationRequested ? "cancelled" : failed ? "failed" : buildState);
+        return failed || buildState == "buildFailed" || cts.IsCancellationRequested ? 1 : 0;
     }
 }

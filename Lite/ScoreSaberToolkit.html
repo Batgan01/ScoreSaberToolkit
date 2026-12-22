@@ -380,7 +380,9 @@ header>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   "신규 11★ 진입": "New to 11★+",
   "신규 12★ 진입": "New to 12★+",
   "신규 13★ 진입": "New to 13★+",
-  "DB를 불러오세요.": "Load a database or run Downloader."
+  "DB를 불러오세요.": "Load a database or run Downloader.",
+  "DB 갱신 및 Lite와 Pages 빌드 완료": "Database updated. Lite and Pages built.",
+  "DB 저장 완료 · 빌드 실패 · downloader.log를 확인하세요.": "Database saved. Build failed. Check downloader.log."
 };
 'use strict'
 const languageKey='scoresaber-viewer.language'
@@ -866,14 +868,15 @@ window.playlistUpdate=(time,state)=>{
     notice(state==='starting'?'Downloader 시작 중…':state)
     return
   }
-  if(state==='done'){
+  if(['done','built','buildFailed'].includes(state)){
     for(const db of databases.values()) if(db.source==='수동'){
       db.source='동기화 중'
       versions.clear()
     }
   }
   sync()
-  notice(({done:'Default와 PPv3 갱신 완료',failed:'갱신 오류 · downloader.log를 확인하세요.',
+  notice(({built:'DB 갱신 및 Lite와 Pages 빌드 완료',buildFailed:'DB 저장 완료 · 빌드 실패 · downloader.log를 확인하세요.',
+    done:'Default와 PPv3 갱신 완료',failed:'갱신 오류 · downloader.log를 확인하세요.',
     cancelled:'갱신을 취소했습니다.',busy:'이미 갱신 중입니다.'})[state]||'상태 확인 실패',true)
 }
 if(!embedded) $('update').onclick=()=>{

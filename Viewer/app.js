@@ -437,14 +437,15 @@ window.playlistUpdate=(time,state)=>{
     notice(state==='starting'?'Downloader 시작 중…':state)
     return
   }
-  if(state==='done'){
+  if(['done','built','buildFailed'].includes(state)){
     for(const db of databases.values()) if(db.source==='수동'){
       db.source='동기화 중'
       versions.clear()
     }
   }
   sync()
-  notice(({done:'Default와 PPv3 갱신 완료',failed:'갱신 오류 · downloader.log를 확인하세요.',
+  notice(({built:'DB 갱신 및 Lite와 Pages 빌드 완료',buildFailed:'DB 저장 완료 · 빌드 실패 · downloader.log를 확인하세요.',
+    done:'Default와 PPv3 갱신 완료',failed:'갱신 오류 · downloader.log를 확인하세요.',
     cancelled:'갱신을 취소했습니다.',busy:'이미 갱신 중입니다.'})[state]||'상태 확인 실패',true)
 }
 if(!embedded) $('update').onclick=()=>{
