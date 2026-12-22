@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ScoreSaber Toolkit</title>
+<style>@font-face{font-family:Inter;font-weight:700;src:url(data:font/woff2;base64,@@font@@)}@@css@@</style>
+<header><strong><i>✦</i> ScoreSaber <span>Toolkit</span></strong>
+<div><small id="status" hidden></small> <span id="language" role="group" aria-label="Language / 언어"><button lang="en" data-lang="en">EN</button><button lang="ko" data-lang="ko">KR</button></span> <button id="load">DB 불러오기</button> <button id="update" disabled title="Downloader로 Default 및 PPv3 갱신">↻ DB 갱신</button><input type="file" hidden multiple accept=".json" id="files"></div></header>
+<output id="notice" hidden aria-live="polite"></output>
+<nav id="workspace"><button id="compareTab" aria-pressed="true">Compare</button><button id="generatorTab" aria-pressed="false">Playlist Generator</button></nav>
+<main id="generator" hidden>
+<aside>
+<div class="flex"><b>플레이리스트 설정</b><button id="presets">프리셋</button></div>
+<form id="settings">
+<div class="tabs"><label><input type="radio" name="mode" checked value="single">단일</label><label><input type="radio" name="mode" value="increment">구간 분할</label><label><input type="radio" name="mode" value="custom">직접 지정</label></div>
+<h3>Realm</h3>
+<div class="tabs"><label><input type="radio" name="realm" value="Default">Default</label><label><input type="radio" name="realm" checked value="PPv3">PPv3</label></div>
+<section id="bounds">
+<div class="pair"><label>시작 별점<input name="lo" type="number" min="0" step=".01" value="7.00" required></label><label>종료 별점<input name="hi" type="number" min="0" step=".01" value="15.00" required></label></div>
+<div id="steps"><h3>분할 간격</h3><div class="flex"><input name="step" aria-label="분할 간격" type="number" min=".01" step=".01" value="0.25" required>
+<button type="button" data-step=".1">0.1</button><button type="button" data-step=".25">0.25</button><button type="button" data-step=".5">0.5</button><button type="button" data-step="1">1</button></div></div></section>
+<section id="manual" hidden><h3>별점 범위</h3><div id="ranges"></div><button type="button" id="add">＋ 구간 추가</button></section>
+<p><label><input type="checkbox" name="inclusive"> 마지막 상한 포함</label></p>
+<small>기본 범위는 시작 이상, 종료 미만입니다.</small>
+<details open><summary>곡 필터</summary>
+<input name="query" placeholder="곡명, 아티스트, 매퍼, 맵 키 검색" aria-label="곡 검색">
+<div id="diffs"></div>
+<select name="sort" aria-label="정렬"><option value="low" selected>별점 오름차순 (Ascending)</option><option value="high">별점 내림차순 (Descending)</option><option value="date">최근 랭크 등록순</option><option value="plays">플레이 수 높은 순</option><option value="title">곡명순</option><option value="bpm">BPM 높은 순</option></select>
+</details>
+<details><summary>상세 필터</summary>
+<label>게임 모드<select name="characteristic"></select></label>
+<label>매퍼<input name="mapper"></label><label>제외 키워드<input name="exclude" placeholder="쉼표로 구분"></label>
+<div id="advanced"></div>
+</details>
+<details><summary>파일과 커버</summary>
+<p><label><input type="checkbox" name="art" checked> 별점 커버 포함</label></p>
+<p><label><input type="checkbox" name="skip" checked> 빈 구간 제외</label></p>
+<label>파일명<input name="filename" value="{realm}_{min}-{max}" required></label>
+<label>제목<input name="title" value="{realm} {min} - {max}★" required></label>
+<label>작성자<input name="author" value="ScoreSaber Toolkit"></label>
+<label>설명<input name="description" value="{realm} Ranked | {min} - {max}★ | {maps} Maps"></label>
+<small>{realm} {min} {max} {step} {index} {maps} {diffs} {date}</small>
+</details>
+<button type="reset">설정 초기화</button>
+</form></aside>
+<article>
+<div class="flex"><h1>플레이리스트 미리보기</h1><span id="realmTag"></span></div>
+<div id="stats"></div><div id="chart"></div>
+<div class="row head"><input id="all" type="checkbox" aria-label="전체 선택"><span>커버</span><span>별점 구간 · 파일명</span><span>맵</span><span>난이도</span><span></span></div>
+<div id="list"></div>
+<footer><small id="hint">구간을 클릭하면 수록곡을 확인할 수 있습니다.</small><button id="save" disabled>준비 중</button></footer>
+</article>
+</main>
+@@compare@@
+<dialog id="modal"><div class="flex"><b id="heading"></b><button id="close">닫기</button></div><div id="content"></div></dialog>
+<img hidden id="badge" src="data:image/png;base64,@@badge@@" alt="">
+<script type="application/json" id="snapshot">"@@data@@"</script>
+<script>@@library@@</script><script>@@script@@</script>
+<!-- @@licenses@@ -->
+</html>

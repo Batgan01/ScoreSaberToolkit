@@ -1,0 +1,19 @@
+bin/
+obj/
+node_modules/
+*.tmp
+*.log
+config.json
+preferences.json
+presets.json
+Settings/
+Logs/
+**/PlaylistData/*
+!/dist/PlaylistData/shared.js
+!/dist/PlaylistData/Shared_*.js
+
+# Ship dist directly. Keep local databases and backups out of version control.
+**/Database/*
+!**/Database/Shared/
+**/Database/Shared/*
+!**/Database/Shared/PPv3_*.json
