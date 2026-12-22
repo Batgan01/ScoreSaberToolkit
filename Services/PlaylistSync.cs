@@ -11,12 +11,13 @@ public static class PlaylistSync
             $"window.playlistUpdate({DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()},'{state}');");
     }
 
-    public static void Publish(string root, MapDatabase db)
+    public static void Publish(string root, MapDatabase db, bool shared = false)
     {
         var folder = Directory.CreateDirectory(Path.Combine(root, "PlaylistData")).FullName;
         var version = db.UpdatedAt.Ticks.ToString();
-        var path = Path.Combine(folder, db.Realm);
-        var stamp = $"window.playlistVersion('{db.Realm}','{version}');";
+        var id = shared ? "Shared_" + db.Realm : db.Realm;
+        var path = Path.Combine(folder, id);
+        var stamp = $"window.playlistVersion('{id}','{version}');";
         if (File.Exists(path + ".js") && File.Exists(path + ".version.js") &&
             File.ReadAllText(path + ".version.js") == stamp) return;
 
@@ -24,7 +25,7 @@ public static class PlaylistSync
         using (var gzip = new GZipStream(bytes, CompressionLevel.Fastest, leaveOpen: true))
             JsonSerializer.Serialize(gzip, db, JsonSerializerOptions.Web);
         var data = Convert.ToBase64String(bytes.ToArray());
-        Write(path + ".js", $"window.playlistData('{db.Realm}','{version}','{data}');");
+        Write(path + ".js", $"window.playlistData('{id}','{version}','{data}');");
         Write(path + ".version.js", stamp);
     }
 
@@ -43,7 +44,7 @@ public static class PlaylistSync
                 var output = Path.Combine(folder, id + ".js");
                 var stamp = output + ".key";
                 var info = new FileInfo(file);
-                var prefix = $"{info.LastWriteTimeUtc.Ticks}:{info.Length}:";
+                var prefix = $"2:{info.LastWriteTimeUtc.Ticks}:{info.Length}:";
                 var cached = File.Exists(stamp) ? File.ReadAllText(stamp) : "";
                 string key;
                 if (File.Exists(output) && cached.StartsWith(prefix, StringComparison.Ordinal))
@@ -55,7 +56,7 @@ public static class PlaylistSync
                         var json = File.ReadAllBytes(file);
                         var db = JsonSerializer.Deserialize<MapDatabase>(json, JsonSerializerOptions.Web)
                             ?? throw new InvalidDataException("Empty snapshot");
-                        key = DatabaseService.VersionKey(db);
+                        key = db.UpdatedAt.ToString("O") + "|" + DatabaseService.VersionKey(db);
                         using var bytes = new MemoryStream();
                         using (var gzip = new GZipStream(bytes, CompressionLevel.Fastest, true)) gzip.Write(json);
                         Write(output, $"window.viewerSnapshot('{id}','{Convert.ToBase64String(bytes.ToArray())}');");
@@ -67,7 +68,8 @@ public static class PlaylistSync
                         continue;
                     }
                 }
-                entries.Add(new { id, key });
+                var parts = key.Split('|');
+                entries.Add(new { id, key = parts[1], updatedAt = parts[0] });
             }
             var name = source == shared ? "shared" : "history";
             var manifest = Path.Combine(folder, name + ".js");

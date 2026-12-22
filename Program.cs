@@ -41,6 +41,7 @@ using var http = new HttpClient(new HttpClientHandler { AutomaticDecompression =
     { Timeout = Timeout.InfiniteTimeSpan };
 http.DefaultRequestHeaders.UserAgent.ParseAdd("ScoreSaberDownloader/1.0");
 var storage = new DatabaseService(directory, config.WriteIndented);
+var sharedStorage = new DatabaseService(storage.SharedDirectory, config.WriteIndented);
 var service = new MapDownloadService(new ScoreSaberClient(http, config), storage, config);
 var realms = Enum.GetValues<ScoreSaberRealm>();
 
@@ -78,6 +79,12 @@ while (true)
     if (!automatic)
     {
         Console.WriteLine("\nDatabase Status");
+        try
+        {
+            if (await sharedStorage.LoadAsync(ScoreSaberRealm.Default) is { } sharedDefault)
+                PlaylistSync.Publish(root, sharedDefault, shared: true);
+        }
+        catch (Exception e) { Console.Error.WriteLine($"Shared Default unreadable: {e.Message}"); }
         foreach (var realm in realms)
         {
             try
@@ -118,6 +125,27 @@ while (true)
     {
         try
         {
+            Console.Write("[1] Default (replace Shared Default)\n[2] PPv3 (add snapshot)\n[0] Cancel\n> ");
+            var publishRealm = Console.ReadLine()?.Trim();
+            if (publishRealm == "1")
+            {
+                if (!updateLock.WaitOne(0)) { Console.WriteLine("Update already running"); continue; }
+                try
+                {
+                    var db = await storage.LoadAsync(ScoreSaberRealm.Default);
+                    if (db == null) { Console.WriteLine("No local Default database."); continue; }
+                    if (await sharedStorage.LoadAsync(ScoreSaberRealm.Default) is { } previous && previous.UpdatedAt >= db.UpdatedAt)
+                    {
+                        Console.WriteLine("Shared Default is already up to date.");
+                        continue;
+                    }
+                    await sharedStorage.SaveAsync(db, ScoreSaberRealm.Default, db.TotalMaps, default);
+                    Console.WriteLine("Shared Default updated.");
+                }
+                finally { updateLock.Release(); }
+                continue;
+            }
+            if (publishRealm != "2") continue;
             var sources = DatabaseService.Snapshots(storage.HistoryDirectory).ToList();
             var current = storage.FilePath(ScoreSaberRealm.PPv3);
             if (File.Exists(current)) sources.Insert(0, current);

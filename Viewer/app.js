@@ -79,8 +79,9 @@ function install(dbs,source='수동'){
   const modes=new Set([...databases.values()].flatMap(db=>db.entries.map(e=>e.d.characteristic)))
   const old=fields.characteristic.value
   fields.characteristic.replaceChildren(new Option(t('전체'),''),...[...modes].map(m=>new Option(m,m,m==='Standard',m==='Standard')))
-  if(modes.has(old)||(!old&&source!=='내장')) fields.characteristic.value=old
-  if(source!=='자동') omitted.clear()
+  if(modes.has(old)||(!old&&fields.characteristic.dataset.initialized)) fields.characteristic.value=old
+  fields.characteristic.dataset.initialized='1'
+  if(source==='수동') omitted.clear()
   render()
   document.dispatchEvent(new Event('databasechange'))
 }
@@ -280,6 +281,12 @@ function render(){
   for(const el of form.querySelectorAll('input')) el.disabled=!!el.closest('#settings [hidden]')
   for(const btn of form.querySelectorAll('[data-step]')) btn.classList.toggle('active',+btn.dataset.step===+fields.step.value)
   const s=Object.fromEntries(new FormData(form)),db=databases.get(s.realm)
+  if(!db){
+    rows=[]
+    draw()
+    $('status').textContent=t('DB를 불러오세요.')
+    return
+  }
   $('status').textContent=t(db.source)+' · '+s.realm+' · '+t('{0} 맵',number(db.totalMaps))+' · '+db.updatedAt.slice(0,16).replace('T',' ')+' UTC'
   $('realmTag').textContent=s.realm+'  /  Ranked'
   rows=[]
@@ -374,6 +381,22 @@ function unpack(base64){
   const bytes=Uint8Array.from(atob(base64),x=>x.charCodeAt(0))
   return JSON.parse(fflate.strFromU8(fflate.gunzipSync(bytes)))
 }
+const embedded=$('snapshot').textContent.trim()
+const timestamp=utc=>utc.slice(0,19)+utc.slice(19).replace(/[.Z]/g,'').padEnd(7,'0')
+const localCandidates=new Map()
+function offer(db,source){
+  const old=databases.get(db.realm)
+  if(source==='자동') localCandidates.set(db.realm,validate(db))
+  if(old?.source==='수동')return
+  if(old&&old.source!=='동기화 중'){
+    const diff=timestamp(db.updatedAt).localeCompare(timestamp(old.updatedAt))
+    if(diff<0||(!diff&&source!=='자동')){
+      document.dispatchEvent(new Event('databasechange'))
+      return
+    }
+  }
+  install([db],source)
+}
 const versions=new Map(), pending=new Set()
 function loadLocal(file,nonce,onError){
   if(pending.has(file)) return
@@ -384,25 +407,22 @@ function loadLocal(file,nonce,onError){
   script.onerror=()=>{script.onload();onError?.()}
   document.head.append(script)
 }
-window.playlistVersion=(realm,version)=>{
-  if(databases.has(realm)&&versions.get(realm)!==version&&databases.get(realm).source!=='수동')
-    loadLocal(realm,version)
+window.playlistVersion=(id,version)=>{
+  if(versions.get(id)!==version) loadLocal(id,version)
 }
-window.playlistData=(realm,version,payload)=>{
-  if(databases.get(realm)?.source==='수동'||busy||$('modal').open) return
+window.playlistData=(id,version,payload)=>{
+  if(busy||$('modal').open)return
   try{
     const db=unpack(payload)
-    if(db.realm!==realm) throw Error(t('Realm 불일치'))
-    install([db],'자동')
-    versions.set(realm,version)
-  }catch(e){$('hint').textContent=realm+' '+t('동기화 실패')+' · '+e.message}
+    if(db.realm!==id.replace(/^Shared_/,''))throw Error(t('Realm 불일치'))
+    offer(db,id.startsWith('Shared_')?'Shared':'자동')
+    versions.set(id,version)
+  }catch(e){$('hint').textContent=id+' '+t('동기화 실패')+' · '+e.message}
 }
 function sync(){
-  if(document.hidden||busy||$('modal').open) return
-  loadLocal("history",Date.now())
-  loadLocal("shared",Date.now())
-  for(const [realm,db] of databases)
-    if(db.source!=='수동') loadLocal(realm+'.version',Date.now())
+  if(embedded||document.hidden||busy||$('modal').open) return
+  for(const file of ['history','shared','Shared_Default.version','Default.version','PPv3.version'])
+    loadLocal(file,Date.now())
 }
 let started=0, acknowledged=false, polling, hideNotice
 let noticeMessage
@@ -433,7 +453,7 @@ window.playlistUpdate=(time,state)=>{
   if(state==='done'){
     for(const db of databases.values()) if(db.source==='수동'){
       db.source='동기화 중'
-      versions.delete(db.realm)
+      versions.clear()
     }
   }
   sync()
@@ -454,7 +474,7 @@ $('update').onclick=()=>{
 }
 document.addEventListener('languagechange',()=>{
   if(noticeMessage) displayNotice()
-  if(!ready)return
+  if(!ready||!databases.size)return
   fields.characteristic.options[0].text=t('전체')
   for(const row of $('ranges').children)
     for(const [i,input] of [...row.querySelectorAll('input')].entries())
@@ -465,7 +485,15 @@ async function init(){
   addRange()
   await Promise.all([document.fonts.load('700 200px Inter','10.25'),$('badge').decode()])
   ready=true
-  install(unpack(JSON.parse($('snapshot').textContent)),'내장')
+  if(embedded){
+    const lite=JSON.parse(embedded)
+    $('update').hidden=true
+    install(Object.values(lite.current).map(entry=>unpack(entry.payload)),'내장')
+    window.liteHistory(lite.history)
+    return
+  }
+  $('sources').textContent=t('DB를 불러오세요.')
+  render()
   $('update').disabled=false
   sync()
   setInterval(sync,5000)

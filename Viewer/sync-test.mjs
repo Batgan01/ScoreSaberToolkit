@@ -9,13 +9,15 @@ const browser=await chromium.launch({channel:'chrome'})
 try{
   const exe='ScoreSaberDownloader.exe',html='ScoreSaberToolkit.html'
   for(const name of [exe,html]) copyFileSync('../dist/'+name,root+name)
+  mkdirSync(root+'Database')
+  copyFileSync('../dist/Database/Default.json',root+'Database/Default.json')
+  execFileSync(root+exe,[],{input:'6\n1\n0\n'})
   const page=await browser.newPage({locale:"ko-KR",offline:true})
   await page.goto(pathToFileURL(root+html).href)
   await page.click('#generatorTab')
-  await page.waitForSelector('#status:has-text("내장")')
+  await page.waitForSelector('#status:has-text("DB")')
   await page.fill('[name=lo]','8.25')
   await page.click('#compareTab')
-  mkdirSync(root+'Database')
   const db=JSON.parse(readFileSync('../dist/Database/PPv3.json'))
   for(const n of [100,50]){
     db.maps=db.maps.slice(0,n)
@@ -47,7 +49,7 @@ try{
   await page.click('#swap')
   assert.equal(await page.locator('#metrics b').nth(1).innerText(),'1')
   console.log('History pair and swap passed')
-  const publish=()=>execFileSync(root+exe,[],{input:'6\n1\n6\n2\n0\n',encoding:'utf8'})
+  const publish=()=>execFileSync(root+exe,[],{input:'6\n2\n1\n6\n2\n2\n0\n',encoding:'utf8'})
   assert.equal(publish().split('Saved locally to').length,3)
   assert.equal(publish().split('Already in Shared.').length,3)
   // Advance Current so the published copy is now a historical choice.

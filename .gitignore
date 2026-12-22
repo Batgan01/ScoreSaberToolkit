@@ -17,3 +17,5 @@ Logs/
 !**/Database/Shared/
 **/Database/Shared/*
 !**/Database/Shared/PPv3_*.json
+
+!/dist/Database/Shared/Default.json

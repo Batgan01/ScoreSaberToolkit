@@ -32,7 +32,7 @@ function label(id){
   if(id==='Default') return id
   if(id==='PPv3') return 'PPv3 · Current'
   const [,date,time,frac,seq]=id.split('_')
-  return 'PPv3 · '+date.slice(0,4)+'-'+date.slice(4,6)+'-'+date.slice(6)+' '+time.match(/../g).join(':')+'.'+frac+' UTC'+(seq?' #'+Number(seq):'')+(isShared(id)?' · Shared':'')
+  return (id.startsWith('Default_')?'Default · ':'PPv3 · ')+date.slice(0,4)+'-'+date.slice(4,6)+'-'+date.slice(6)+' '+time.match(/../g).join(':')+'.'+frac+' UTC'+(seq?' #'+Number(seq):'')+(isShared(id)?' · Shared':'')
 }
 function choose(a,b){
   pair=[a,b]
@@ -50,10 +50,10 @@ function currentStamp(){
 }
 function previousId(){
   const cutoff=currentStamp()
-  return historyIds.find(id=>stamp(id).slice(0,23)<cutoff)
+  return historyIds.find(id=>!id.startsWith('Default_')&&stamp(id).slice(0,23)<cutoff)
 }
 function options(){
-  const ids=['Default','PPv3',...historyIds.filter(id=>stamp(id)!==currentStamp()||pair.includes(id))]
+  const ids=['Default','PPv3',...historyIds.filter(id=>id.startsWith('Default_')||stamp(id)!==currentStamp()||pair.includes(id))]
   selectors.forEach((el,i)=>{
     el.replaceChildren(...ids.map(id=>new Option(label(id),id)))
     el.value=pair[i]
@@ -69,12 +69,30 @@ selectors.forEach((el,i)=>el.onchange=()=>{
 $('swap').onclick=()=>choose(pair[1],pair[0])
 $('baseline').onclick=()=>choose('Default','PPv3')
 $('previous').onclick=()=>choose(previousId(),'PPv3')
-const catalogs={history:[],shared:[]}
+const catalogs={history:[],shared:[],personal:[]}
+const bundled=new Map()
+const asStamp=utc=>timestamp(utc).replace(/[-:]/g,'').replace('T','_').replace(/(\d{7})$/,'_$1')
+window.liteHistory=entries=>{
+  const list=entries.map(({realm,updatedAt,payload})=>{
+    const id=realm+'_'+asStamp(updatedAt)
+    bundled.set(id,payload)
+    return {id,key:id}
+  })
+  window.viewerHistory(list)
+}
+let sharedCurrent=''
 const stamp=id=>id.slice(id.indexOf('_')+1)
 window.viewerHistory=(entries,source='history')=>{
   catalogs[source]=entries.map(e=>typeof e==='string'?{id:e,key:e}:e)
+  if(source==='shared'){
+    const latest=entries.filter(e=>e.updatedAt).sort((a,b)=>timestamp(b.updatedAt).localeCompare(timestamp(a.updatedAt)))[0]
+    sharedCurrent=latest?.id||''
+    const current=databases.get('PPv3')
+    if(latest&&(!current||current.source==='동기화 중'||timestamp(latest.updatedAt)>timestamp(current.updatedAt))&&current?.source!=='수동')
+      loadLocal(latest.id,Date.now())
+  }
   const seen=new Set(),ids=[]
-  for(const {id,key} of [...catalogs.history,...catalogs.shared].sort((a,b)=>stamp(b.id).localeCompare(stamp(a.id)))){
+  for(const {id,key} of [...catalogs.history,...catalogs.shared,...catalogs.personal].sort((a,b)=>stamp(b.id).localeCompare(stamp(a.id)))){
     if(seen.has(key))continue
     seen.add(key)
     ids.push(id)
@@ -84,11 +102,13 @@ window.viewerHistory=(entries,source='history')=>{
   options()
 }
 window.viewerSnapshot=(id,payload)=>{
-  if(!pair.includes(id)) return
+  if(!pair.includes(id)&&id!==sharedCurrent)return
   try{
     const db=validate(unpack(payload))
-    if(db.realm!=='PPv3') throw Error(t('PPv3 데이터가 아닙니다.'))
-    snapshots.set(id,{...db,source:isShared(id)?'Shared':'이력'})
+    if(id===sharedCurrent&&db.realm==='PPv3')offer(db,'Shared')
+    if(!pair.includes(id))return
+    if(db.realm!=='PPv3'&&!bundled.has(id)) throw Error(t('PPv3 데이터가 아닙니다.'))
+    snapshots.set(id,{...db,source:bundled.has(id)?'내장':isShared(id)?'Shared':'이력'})
     refresh(true)
   }catch(e){$('sources').textContent=t('이력 오류')+' · '+e.message}
 }
@@ -101,13 +121,14 @@ function showChanges(){
 $('changes').ontoggle=showChanges
 function refresh(reset=false){
   $('previous').disabled=!previousId()
-  const dbs=pair.map(id=>databases.get(id)||snapshots.get(id))
+  const dbs=pair.map(id=>databases.get(id)||(id.startsWith('Local_')?{...localCandidates.get('PPv3'),source:'자동'}:snapshots.get(id)))
   $('compareTitle').placeholder=pair.join('_vs_')
   if(dbs.includes(undefined)){
     $('sources').textContent=t('데이터 불러오는 중…')
     data=[]
     $('changes').hidden=true
     apply(true)
+    for(const id of pair) if(bundled.has(id)&&!snapshots.has(id))return window.viewerSnapshot(id,bundled.get(id))
     for(const id of pair) if(historyIds.includes(id)&&!snapshots.has(id))
       loadLocal(id,Date.now(),()=>{if(pair.includes(id)) $('sources').textContent=t('이력을 열 수 없습니다. Downloader를 다시 실행하세요.')})
     return
@@ -134,7 +155,17 @@ function refresh(reset=false){
   apply(reset)
 }
 document.addEventListener('languagechange',()=>{if(databases.size)refresh()})
-document.addEventListener('databasechange',()=>{options();refresh()})
+document.addEventListener('databasechange',()=>{
+  const db=localCandidates.get('PPv3')
+  const personal=[]
+  if(db&&databases.get('PPv3')?.source==='Shared'){
+    const id='Local_'+asStamp(db.updatedAt)
+    personal.push({id,key:id})
+  }
+  window.viewerHistory(personal,'personal')
+  options()
+  refresh()
+})
 function workspace(compare){
   $('generator').hidden=compare
   $('compare').hidden=!compare

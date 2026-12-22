@@ -167,5 +167,6 @@
   "신규 10★ 진입": "New to 10★+",
   "신규 11★ 진입": "New to 11★+",
   "신규 12★ 진입": "New to 12★+",
-  "신규 13★ 진입": "New to 13★+"
+  "신규 13★ 진입": "New to 13★+",
+  "DB를 불러오세요.": "Load a database or run Downloader."
 }
