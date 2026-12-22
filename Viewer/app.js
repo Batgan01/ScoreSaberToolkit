@@ -72,16 +72,9 @@ function validate(db){
   }
   return {...db,entries}
 }
-const starChanges=new Map()
 function install(dbs,source){
   const checked=dbs.map(validate)
   for(const db of checked) databases.set(db.realm,{...db,source})
-  starChanges.clear()
-  const baseline=new Map(databases.get('Default')?.entries.map(({d})=>[d.leaderboardId,d.stars]))
-  for(const {d} of databases.get('PPv3')?.entries??[]){
-    const prior=baseline.get(d.leaderboardId)
-    if(prior!=null) starChanges.set(d.leaderboardId,Number((d.stars-prior).toFixed(10)))
-  }
   const modes=new Set([...databases.values()].flatMap(db=>db.entries.map(e=>e.d.characteristic)))
   const old=fields.characteristic.value
   fields.characteristic.replaceChildren(new Option(t('전체'),''),...[...modes].map(m=>new Option(m,m,m==='Standard',m==='Standard')))
@@ -149,10 +142,10 @@ function filterEntries(db,s){
     text.includes(s.query.trim().toLowerCase())&&m.levelAuthorName.toLowerCase().includes(s.mapper.trim().toLowerCase())&&
     !exclude.some(k=>text.includes(k))&&match(m.bpm,'bpm')&&match(d.plays,'plays')&&
     (!s.dateMin||d.rankedAt?.slice(0,10)>=s.dateMin)&&(!s.dateMax||d.rankedAt?.slice(0,10)<=s.dateMax))
-  const delta=entry=>starChanges.get(entry.d.leaderboardId)??-Infinity
+  const byStars=direction=>(a,b)=>
+    direction*(a.d.stars-b.d.stars)||a.d.leaderboardId-b.d.leaderboardId
   return results.sort({
-    delta:(a,b)=>delta(b)-delta(a)||a.d.leaderboardId-b.d.leaderboardId,
-    high:(a,b)=>b.d.stars-a.d.stars,low:(a,b)=>a.d.stars-b.d.stars,
+    high:byStars(-1),low:byStars(1),
     plays:(a,b)=>(b.d.plays??-1)-(a.d.plays??-1),bpm:(a,b)=>b.m.bpm-a.m.bpm,
     date:(a,b)=>(b.d.rankedAt||'').localeCompare(a.d.rankedAt||''),title:(a,b)=>a.m.songName.localeCompare(b.m.songName)
   }[s.sort])
@@ -359,6 +352,7 @@ $('presets').onclick=()=>{
         const div=node('div',null,'flex')
         div.append(button(name,()=>{
           const values=new Map(p.values)
+          if(values.get('sort')==='delta') values.set('sort','low')
           for(const el of form.elements){
             if(!el.name) continue
             if(['checkbox','radio'].includes(el.type)) el.checked=p.values.some(([k,v])=>k===el.name&&v===el.value)

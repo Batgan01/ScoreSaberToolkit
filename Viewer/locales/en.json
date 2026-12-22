@@ -18,8 +18,7 @@
   "곡명, 아티스트, 매퍼, 맵 키 검색": "Search by song, artist, mapper or key",
   "곡 검색": "Search songs",
   "정렬": "Sort",
-  "별점 오름차순 (Ascending)": "Stars (ascending)",
-  "별점 내림차순 (Descending)": "Stars (descending)",
+  "별점 내림차순": "Stars descending",
   "최근 랭크 등록순": "Recently ranked",
   "플레이 수 높은 순": "Most played",
   "곡명순": "Song title",
@@ -77,7 +76,6 @@
   "행과 열의 숫자는 구간 시작값입니다. 진한 칸일수록 난이도가 많습니다. 칸을 클릭하면 해당 목록이 열립니다.": "Rows and columns show the start of each range. Darker cells contain more difficulties. Click a cell to see the list.",
   "비교 정렬": "Sort comparison",
   "정렬 방향 전환": "Reverse sort order",
-  "순위 변화 = A 순위 − B 순위 · 공동 순위 적용": "Rank change = A rank − B rank · Ties share a rank",
   "검색 결과 전체 선택": "Select all results",
   "이전": "Previous",
   "다음": "Next",
@@ -92,8 +90,6 @@
   "플레이 수": "Plays",
   "랭크 등록일": "Ranked date",
   "곡명": "Song",
-  "변화율": "Change %",
-  "순위 변화": "Rank change",
   "등록일": "Ranked",
   "최소": "Min",
   "최대": "Max",
@@ -167,5 +163,5 @@
   "DB 저장 완료 · 빌드 실패 · downloader.log를 확인하세요.": "Database saved. Build failed. Check downloader.log.",
   "DB가 없습니다. Downloader를 실행하세요.": "No database available. Run Downloader.",
   "DB 형식이 올바르지 않습니다.": "Invalid database format.",
-  "별점 변화량 내림차순 (PPv3 − Default)": "Star change (descending, PPv3 − Default)"
+  "별점 오름차순": "Stars ascending"
 }

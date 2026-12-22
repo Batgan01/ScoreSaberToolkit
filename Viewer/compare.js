@@ -9,7 +9,7 @@ const bounds=[
 ]
 const columns=[
  ['song','곡명'],['difficulty','난이도'],['a','A'],['b','B'],['delta','Δ ★'],
- ['abs','|Δ|'],['percent','변화율'],['rank','순위 변화'],['bpm','BPM'],['plays','플레이 수'],['date','등록일']
+ ['abs','|Δ|'],['bpm','BPM'],['plays','플레이 수'],['date','등록일']
 ]
 const signed=(v,n=2)=>v==null?'—':(v>0?'+':'')+v.toFixed(n)
 const color=v=>v>0?'up':v<0?'down':''
@@ -17,14 +17,7 @@ const round=n=>Number(n.toFixed(10))
 const rangeText=(a,b)=>t('{0} 이상 {1} 미만',a,b)
 const shortName=r=>r.d.difficulty.replace('ExpertPlus','Ex+').replace('Expert','Ex')
 function lookup(entries){
-  const byId=new Map()
-  let rank=0, previous
-  for(const [i,e] of [...entries].sort((x,y)=>y.d.stars-x.d.stars).entries()){
-    if(previous!==e.d.stars) rank=i+1
-    previous=e.d.stars
-    byId.set(e.d.leaderboardId,{...e,rank})
-  }
-  return byId
+  return new Map(entries.map(e=>[e.d.leaderboardId,e]))
 }
 const selectors=[$('sourceA'),$('sourceB')], snapshots=new Map()
 let historyIds=[], pair=['Default','PPv3'], changes=[]
@@ -118,12 +111,11 @@ function refresh(reset=false){
   }
   const [old,current]=dbs.map(db=>lookup(db.entries))
   data=[]
-  for(const [id,{m,d,rank,text}] of current){
+  for(const [id,{m,d,text}] of current){
     const prior=old.get(id)
     if(!prior) continue
     const a=prior.d.stars,b=d.stars,delta=round(b-a)
-    data.push({m,d,id,text,a,b,delta,abs:Math.abs(delta),percent:a===0?null:delta/a*100,
-      oldRank:prior.rank,newRank:rank,rank:prior.rank-rank,bpm:m.bpm,plays:d.plays,
+    data.push({m,d,id,text,a,b,delta,abs:Math.abs(delta),bpm:m.bpm,plays:d.plays,
       date:d.rankedAt&&!d.rankedAt.startsWith('1970-')?d.rankedAt.slice(0,10):null,
       song:m.songName,difficulty:names.indexOf(d.difficulty)})
   }
@@ -307,13 +299,10 @@ function table(){
     const title=node('td',r.song)
     title.append(node('small',r.m.songAuthorName+' · '+r.m.levelAuthorName))
     title.title=[r.song,r.m.songSubName,r.m.songAuthorName,r.m.levelAuthorName,r.m.key].filter(Boolean).join(' · ')
-    const rank=node('td',signed(r.rank,0),color(r.rank))
-    rank.title='#'+r.oldRank+' → #'+r.newRank
     const difficulty=node('td',shortName(r))
     difficulty.title=r.d.characteristic
     tr.append(td,title,difficulty,node('td',r.a.toFixed(2)),node('td',r.b.toFixed(2)),
       node('td',signed(r.delta),color(r.delta)),node('td',r.abs.toFixed(2)),
-      node('td',r.percent==null?'—':signed(r.percent,1)+'%',color(r.delta)),rank,
       node('td',r.bpm),node('td',r.plays==null?'—':number(r.plays)),node('td',r.date||'—'))
     fragment.append(tr)
   }
@@ -336,8 +325,8 @@ function exportResults(csv,limit){
       const s=typeof value==='string'&&/^\s*[=+\-@]/.test(value)?"'"+value:String(value??'')
       return '"'+s.replaceAll('"','""')+'"'
     }
-    const header=['LeaderboardId','Key','Hash','Song','Artist','Mapper','Mode','Difficulty',...pair,'Delta','AbsoluteDelta','Percent',...pair.map(id=>id+'Rank'),'RankChange','BPM','Plays','RankedAt']
-    const lines=rows.map(r=>[r.id,r.m.key,r.m.hash,r.song,r.m.songAuthorName,r.m.levelAuthorName,r.d.characteristic,r.d.difficulty,r.a,r.b,r.delta,r.abs,r.percent,r.oldRank,r.newRank,r.rank,r.bpm,r.plays,r.date?r.d.rankedAt:null])
+    const header=['LeaderboardId','Key','Hash','Song','Artist','Mapper','Mode','Difficulty',...pair,'Delta','AbsoluteDelta','BPM','Plays','RankedAt']
+    const lines=rows.map(r=>[r.id,r.m.key,r.m.hash,r.song,r.m.songAuthorName,r.m.levelAuthorName,r.d.characteristic,r.d.difficulty,r.a,r.b,r.delta,r.abs,r.bpm,r.plays,r.date?r.d.rankedAt:null])
     download((limit?pair.join('_vs_')+'_Top'+rows.length:file)+'.csv','\uFEFF'+[header,...lines].map(row=>row.map(escape).join(',')).join('\r\n'))
   }else{
     download(file+'.bplist',JSON.stringify({playlistTitle:title,playlistAuthor:fields.author.value,

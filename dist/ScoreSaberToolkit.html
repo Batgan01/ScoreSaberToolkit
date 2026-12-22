@@ -125,7 +125,7 @@ header>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 <details open><summary>곡 필터</summary>
 <input name="query" placeholder="곡명, 아티스트, 매퍼, 맵 키 검색" aria-label="곡 검색">
 <div id="diffs"></div>
-<select name="sort" aria-label="정렬"><option value="delta" selected>별점 변화량 내림차순 (PPv3 − Default)</option><option value="low">별점 오름차순 (Ascending)</option><option value="high">별점 내림차순 (Descending)</option><option value="date">최근 랭크 등록순</option><option value="plays">플레이 수 높은 순</option><option value="title">곡명순</option><option value="bpm">BPM 높은 순</option></select>
+<select name="sort" aria-label="정렬"><option value="low" selected>별점 오름차순</option><option value="high">별점 내림차순</option><option value="date">최근 랭크 등록순</option><option value="plays">플레이 수 높은 순</option><option value="title">곡명순</option><option value="bpm">BPM 높은 순</option></select>
 </details>
 <details><summary>상세 필터</summary>
 <label>게임 모드<select name="characteristic"></select></label>
@@ -199,7 +199,6 @@ header>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 <section id="comparison">
 <div class="flex wrap">
 <div class="tools"><select id="order" aria-label="비교 정렬"></select><button id="reverse" title="정렬 방향 전환"></button></div>
-<small>순위 변화 = A 순위 − B 순위 · 공동 순위 적용</small>
 </div>
 <div id="grid"><table><thead><tr id="columns"><th><input type="checkbox" id="selectResults" aria-label="검색 결과 전체 선택"></th></tr></thead><tbody id="results"></tbody></table></div>
 <div class="flex wrap" id="pager"><small id="pageInfo"></small><div class="tools"><button id="prev">이전</button><span id="pageNo"></span><button id="next">다음</button></div></div>
@@ -229,8 +228,7 @@ header>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   "곡명, 아티스트, 매퍼, 맵 키 검색": "Search by song, artist, mapper or key",
   "곡 검색": "Search songs",
   "정렬": "Sort",
-  "별점 오름차순 (Ascending)": "Stars (ascending)",
-  "별점 내림차순 (Descending)": "Stars (descending)",
+  "별점 내림차순": "Stars descending",
   "최근 랭크 등록순": "Recently ranked",
   "플레이 수 높은 순": "Most played",
   "곡명순": "Song title",
@@ -288,7 +286,6 @@ header>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   "행과 열의 숫자는 구간 시작값입니다. 진한 칸일수록 난이도가 많습니다. 칸을 클릭하면 해당 목록이 열립니다.": "Rows and columns show the start of each range. Darker cells contain more difficulties. Click a cell to see the list.",
   "비교 정렬": "Sort comparison",
   "정렬 방향 전환": "Reverse sort order",
-  "순위 변화 = A 순위 − B 순위 · 공동 순위 적용": "Rank change = A rank − B rank · Ties share a rank",
   "검색 결과 전체 선택": "Select all results",
   "이전": "Previous",
   "다음": "Next",
@@ -303,8 +300,6 @@ header>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   "플레이 수": "Plays",
   "랭크 등록일": "Ranked date",
   "곡명": "Song",
-  "변화율": "Change %",
-  "순위 변화": "Rank change",
   "등록일": "Ranked",
   "최소": "Min",
   "최대": "Max",
@@ -378,8 +373,9 @@ header>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   "DB 저장 완료 · 빌드 실패 · downloader.log를 확인하세요.": "Database saved. Build failed. Check downloader.log.",
   "DB가 없습니다. Downloader를 실행하세요.": "No database available. Run Downloader.",
   "DB 형식이 올바르지 않습니다.": "Invalid database format.",
-  "별점 변화량 내림차순 (PPv3 − Default)": "Star change (descending, PPv3 − Default)"
-};
+  "별점 오름차순": "Stars ascending"
+}
+;
 'use strict'
 const languageKey='scoresaber-viewer.language'
 let language=navigator.language.toLowerCase().startsWith('ko')?'ko':'en'
@@ -499,16 +495,9 @@ function validate(db){
   }
   return {...db,entries}
 }
-const starChanges=new Map()
 function install(dbs,source){
   const checked=dbs.map(validate)
   for(const db of checked) databases.set(db.realm,{...db,source})
-  starChanges.clear()
-  const baseline=new Map(databases.get('Default')?.entries.map(({d})=>[d.leaderboardId,d.stars]))
-  for(const {d} of databases.get('PPv3')?.entries??[]){
-    const prior=baseline.get(d.leaderboardId)
-    if(prior!=null) starChanges.set(d.leaderboardId,Number((d.stars-prior).toFixed(10)))
-  }
   const modes=new Set([...databases.values()].flatMap(db=>db.entries.map(e=>e.d.characteristic)))
   const old=fields.characteristic.value
   fields.characteristic.replaceChildren(new Option(t('전체'),''),...[...modes].map(m=>new Option(m,m,m==='Standard',m==='Standard')))
@@ -576,10 +565,10 @@ function filterEntries(db,s){
     text.includes(s.query.trim().toLowerCase())&&m.levelAuthorName.toLowerCase().includes(s.mapper.trim().toLowerCase())&&
     !exclude.some(k=>text.includes(k))&&match(m.bpm,'bpm')&&match(d.plays,'plays')&&
     (!s.dateMin||d.rankedAt?.slice(0,10)>=s.dateMin)&&(!s.dateMax||d.rankedAt?.slice(0,10)<=s.dateMax))
-  const delta=entry=>starChanges.get(entry.d.leaderboardId)??-Infinity
+  const byStars=direction=>(a,b)=>
+    direction*(a.d.stars-b.d.stars)||a.d.leaderboardId-b.d.leaderboardId
   return results.sort({
-    delta:(a,b)=>delta(b)-delta(a)||a.d.leaderboardId-b.d.leaderboardId,
-    high:(a,b)=>b.d.stars-a.d.stars,low:(a,b)=>a.d.stars-b.d.stars,
+    high:byStars(-1),low:byStars(1),
     plays:(a,b)=>(b.d.plays??-1)-(a.d.plays??-1),bpm:(a,b)=>b.m.bpm-a.m.bpm,
     date:(a,b)=>(b.d.rankedAt||'').localeCompare(a.d.rankedAt||''),title:(a,b)=>a.m.songName.localeCompare(b.m.songName)
   }[s.sort])
@@ -786,6 +775,7 @@ $('presets').onclick=()=>{
         const div=node('div',null,'flex')
         div.append(button(name,()=>{
           const values=new Map(p.values)
+          if(values.get('sort')==='delta') values.set('sort','low')
           for(const el of form.elements){
             if(!el.name) continue
             if(['checkbox','radio'].includes(el.type)) el.checked=p.values.some(([k,v])=>k===el.name&&v===el.value)
@@ -929,7 +919,7 @@ const bounds=[
 ]
 const columns=[
  ['song','곡명'],['difficulty','난이도'],['a','A'],['b','B'],['delta','Δ ★'],
- ['abs','|Δ|'],['percent','변화율'],['rank','순위 변화'],['bpm','BPM'],['plays','플레이 수'],['date','등록일']
+ ['abs','|Δ|'],['bpm','BPM'],['plays','플레이 수'],['date','등록일']
 ]
 const signed=(v,n=2)=>v==null?'—':(v>0?'+':'')+v.toFixed(n)
 const color=v=>v>0?'up':v<0?'down':''
@@ -937,14 +927,7 @@ const round=n=>Number(n.toFixed(10))
 const rangeText=(a,b)=>t('{0} 이상 {1} 미만',a,b)
 const shortName=r=>r.d.difficulty.replace('ExpertPlus','Ex+').replace('Expert','Ex')
 function lookup(entries){
-  const byId=new Map()
-  let rank=0, previous
-  for(const [i,e] of [...entries].sort((x,y)=>y.d.stars-x.d.stars).entries()){
-    if(previous!==e.d.stars) rank=i+1
-    previous=e.d.stars
-    byId.set(e.d.leaderboardId,{...e,rank})
-  }
-  return byId
+  return new Map(entries.map(e=>[e.d.leaderboardId,e]))
 }
 const selectors=[$('sourceA'),$('sourceB')], snapshots=new Map()
 let historyIds=[], pair=['Default','PPv3'], changes=[]
@@ -1038,12 +1021,11 @@ function refresh(reset=false){
   }
   const [old,current]=dbs.map(db=>lookup(db.entries))
   data=[]
-  for(const [id,{m,d,rank,text}] of current){
+  for(const [id,{m,d,text}] of current){
     const prior=old.get(id)
     if(!prior) continue
     const a=prior.d.stars,b=d.stars,delta=round(b-a)
-    data.push({m,d,id,text,a,b,delta,abs:Math.abs(delta),percent:a===0?null:delta/a*100,
-      oldRank:prior.rank,newRank:rank,rank:prior.rank-rank,bpm:m.bpm,plays:d.plays,
+    data.push({m,d,id,text,a,b,delta,abs:Math.abs(delta),bpm:m.bpm,plays:d.plays,
       date:d.rankedAt&&!d.rankedAt.startsWith('1970-')?d.rankedAt.slice(0,10):null,
       song:m.songName,difficulty:names.indexOf(d.difficulty)})
   }
@@ -1227,13 +1209,10 @@ function table(){
     const title=node('td',r.song)
     title.append(node('small',r.m.songAuthorName+' · '+r.m.levelAuthorName))
     title.title=[r.song,r.m.songSubName,r.m.songAuthorName,r.m.levelAuthorName,r.m.key].filter(Boolean).join(' · ')
-    const rank=node('td',signed(r.rank,0),color(r.rank))
-    rank.title='#'+r.oldRank+' → #'+r.newRank
     const difficulty=node('td',shortName(r))
     difficulty.title=r.d.characteristic
     tr.append(td,title,difficulty,node('td',r.a.toFixed(2)),node('td',r.b.toFixed(2)),
       node('td',signed(r.delta),color(r.delta)),node('td',r.abs.toFixed(2)),
-      node('td',r.percent==null?'—':signed(r.percent,1)+'%',color(r.delta)),rank,
       node('td',r.bpm),node('td',r.plays==null?'—':number(r.plays)),node('td',r.date||'—'))
     fragment.append(tr)
   }
@@ -1256,8 +1235,8 @@ function exportResults(csv,limit){
       const s=typeof value==='string'&&/^\s*[=+\-@]/.test(value)?"'"+value:String(value??'')
       return '"'+s.replaceAll('"','""')+'"'
     }
-    const header=['LeaderboardId','Key','Hash','Song','Artist','Mapper','Mode','Difficulty',...pair,'Delta','AbsoluteDelta','Percent',...pair.map(id=>id+'Rank'),'RankChange','BPM','Plays','RankedAt']
-    const lines=rows.map(r=>[r.id,r.m.key,r.m.hash,r.song,r.m.songAuthorName,r.m.levelAuthorName,r.d.characteristic,r.d.difficulty,r.a,r.b,r.delta,r.abs,r.percent,r.oldRank,r.newRank,r.rank,r.bpm,r.plays,r.date?r.d.rankedAt:null])
+    const header=['LeaderboardId','Key','Hash','Song','Artist','Mapper','Mode','Difficulty',...pair,'Delta','AbsoluteDelta','BPM','Plays','RankedAt']
+    const lines=rows.map(r=>[r.id,r.m.key,r.m.hash,r.song,r.m.songAuthorName,r.m.levelAuthorName,r.d.characteristic,r.d.difficulty,r.a,r.b,r.delta,r.abs,r.bpm,r.plays,r.date?r.d.rankedAt:null])
     download((limit?pair.join('_vs_')+'_Top'+rows.length:file)+'.csv','\uFEFF'+[header,...lines].map(row=>row.map(escape).join(',')).join('\r\n'))
   }else{
     download(file+'.bplist',JSON.stringify({playlistTitle:title,playlistAuthor:fields.author.value,

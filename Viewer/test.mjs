@@ -14,7 +14,7 @@ try{
  await p.waitForSelector('.open')
  console.log(await p.locator('#stats').innerText())
  async function verifyDefaults(){
-   assert.equal(await p.inputValue('[name=sort]'),'delta')
+   assert.equal(await p.inputValue('[name=sort]'),'low')
    assert(await p.isChecked('[value=single]'))
    assert(await p.isChecked('[value=PPv3]'))
    assert.equal(await p.inputValue('[name=lo]'),'7.00')
@@ -23,17 +23,12 @@ try{
  }
  await verifyDefaults()
  await p.waitForFunction(()=>document.querySelector('#sources').textContent.includes('공통'))
- const base=JSON.parse(readFileSync(new URL('Database/Default.json',url)))
  const pp=JSON.parse(readFileSync(new URL('Database/PPv3.json',url)))
- const byId=new Map(base.maps.flatMap(m=>m.difficulties.filter(d=>d.status==='RANKED').map(d=>[d.leaderboardId,d.stars])))
- const changes=new Map(pp.maps.flatMap(m=>m.difficulties.map(d=>[m.hash.toUpperCase()+d.characteristic+d.difficulty,byId.has(d.leaderboardId)?Number((d.stars-byId.get(d.leaderboardId)).toFixed(10)):-Infinity])))
- const playlist=JSON.parse(await download('#save'))
- const deltas=playlist.songs.map(m=>m.difficulties.map(d=>changes.get(m.hash+d.characteristic+d.name)))
- for(const values of [...deltas,deltas.map(ds=>ds[0])]){
-   assert(!values.includes(undefined))
-   assert.deepEqual(values,[...values].sort((a,b)=>b-a))
- }
- await p.selectOption('[name=sort]','low')
+ const ratingsFor=db=>new Map(db.maps.flatMap(m=>m.difficulties.map(d=>[m.hash+d.characteristic+d.difficulty,d.stars])))
+ const ppRatings=ratingsFor(pp)
+ const defaultRatings=ratingsFor(JSON.parse(readFileSync(new URL('Database/Default.json',url))))
+ assert.equal(await p.locator('[name=sort] option[value=delta]').count(),0)
+ verifyOrder(JSON.parse(await download('#save')),1)
  await p.click('[value=increment]')
  await p.fill('[name=hi]','13.00')
  assert.equal(await p.locator('.open').count(),24)
@@ -43,8 +38,7 @@ try{
  }
  const files=unzipSync(await download('#save'))
  const db=pp
- const ratings=new Map(db.maps.flatMap(m=>m.difficulties.map(d=>[m.hash+d.characteristic+d.difficulty,d.stars])))
- function verifyOrder(list,direction){
+ function verifyOrder(list,direction,ratings=ppRatings){
    const groups=list.songs.map(m=>m.difficulties.map(d=>ratings.get(m.hash+d.characteristic+d.name)))
    for(const stars of [...groups,groups.map(g=>g[0])]){
      assert(stars.every(Number.isFinite))
@@ -72,6 +66,9 @@ try{
  await verifyDefaults()
  await p.click('[value=single]')
  await p.click('[value=Default]')
+ verifyOrder(JSON.parse(await download('#save')),1,defaultRatings)
+ await p.selectOption('[name=sort]','high')
+ verifyOrder(JSON.parse(await download('#save')),-1,defaultRatings)
  await p.fill('[name=query]','Xroniàl')
  await p.fill('[name=hi]','12.10')
  assert(await p.isDisabled('.download'))
@@ -89,11 +86,17 @@ try{
  await p.fill('#content input','test')
  await p.click('#content button >> nth=0')
  await p.click('#close')
+ await p.evaluate(()=>{
+   const key='ss-playlist-v1',presets=JSON.parse(localStorage.getItem(key))
+   presets[0][1].values.find(([name])=>name==='sort')[1]='delta'
+   localStorage.setItem(key,JSON.stringify(presets))
+ })
  await p.reload()
  await p.click('#generatorTab')
  await p.waitForSelector('.open')
  await p.click('#presets')
  await p.getByText('test',{exact:true}).click()
+ assert.equal(await p.inputValue('[name=sort]'),'low')
  assert.equal(await p.locator('.open').count(),2)
  await p.click('[value=PPv3]')
  await p.waitForFunction(()=>document.querySelector('#realmTag').textContent.includes('PPv3'))
@@ -103,5 +106,5 @@ try{
  await p.fill('[name=step]','0')
  assert(await p.isDisabled('#save'))
  assert.deepEqual(errors,[])
- console.log('single, custom, preset, delta sort, remainder, invalid step passed')
+ console.log('single, custom, preset, selected Realm sort, remainder, invalid step passed')
 }finally{await browser.close()}
