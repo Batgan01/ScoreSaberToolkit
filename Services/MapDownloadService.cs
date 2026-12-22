@@ -49,7 +49,6 @@ public class MapDownloadService(ScoreSaberClient client, DatabaseService storage
             AddPage(await client.FetchAsync(realm, page, Started, ct), page);
         });
         var db = new MapDatabase(1, realm.ToString(), (int)realm, DateTime.UtcNow, results.Length, results);
-        await storage.SaveAsync(db, realm, metadata.TotalItems, token);
-        return db;
+        return await storage.SaveAsync(db, realm, metadata.TotalItems, token);
     }
 }

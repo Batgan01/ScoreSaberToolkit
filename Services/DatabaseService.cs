@@ -92,9 +92,32 @@ public class DatabaseService(string directory, bool indent)
         return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes.ToArray()));
     }
 
-    public async Task SaveAsync(MapDatabase db, ScoreSaberRealm realm, int expected, CancellationToken token)
+    // Compare all stored map fields, independent of API ordering and download time.
+    private static bool SameContent(MapDatabase a, MapDatabase b)
+    {
+        if (a.TotalMaps != b.TotalMaps) return false;
+        var byId = a.Maps.ToDictionary(m => m.Id);
+        foreach (var map in b.Maps)
+        {
+            if (!byId.TryGetValue(map.Id, out var old) ||
+                old != (map with { Difficulties = old.Difficulties }) ||
+                !old.Difficulties.OrderBy(d => d.LeaderboardId)
+                    .SequenceEqual(map.Difficulties.OrderBy(d => d.LeaderboardId)))
+                return false;
+        }
+        return true;
+    }
+
+    public async Task<MapDatabase> SaveAsync(MapDatabase db, ScoreSaberRealm realm, int expected, CancellationToken token)
     {
         Validate(db, realm, expected);
+        var previous = realm == ScoreSaberRealm.PPv3 ? await LoadAsync(realm) : null;
+        token.ThrowIfCancellationRequested();
+        if (previous != null && SameContent(previous, db))
+        {
+            Console.WriteLine("PPv3 unchanged. Keeping the stored timestamp.");
+            return previous;
+        }
         Directory.CreateDirectory(directory);
         var path = FilePath(realm);
         var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -115,16 +138,16 @@ public class DatabaseService(string directory, bool indent)
                     !original.Difficulties.SequenceEqual(saved.Difficulties))
                     throw new InvalidDataException($"Round-trip mismatch on map {original.Id}");
             }
-            if (realm == ScoreSaberRealm.PPv3 && await LoadAsync(realm) is { } previous &&
-                !SameVersion(previous, db))
+            if (previous != null && !SameVersion(previous, db))
             {
                 var backup = SnapshotPath(directory, previous.UpdatedAt);
                 token.ThrowIfCancellationRequested();
                 File.Replace(temp, path, backup);
-                return;
+                return db;
             }
             token.ThrowIfCancellationRequested();
             File.Move(temp, path, true);
+            return db;
         }
         finally { File.Delete(temp); }
     }

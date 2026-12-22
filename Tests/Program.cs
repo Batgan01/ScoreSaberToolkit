@@ -35,9 +35,20 @@ try
     Task Save() => storage.SaveAsync(current, pp, current.TotalMaps, default);
     await Save();
     Array.Reverse(current.Maps);
+    var original = File.ReadAllBytes(storage.FilePath(pp));
+    var later = current with { UpdatedAt = current.UpdatedAt.AddHours(1) };
+    Array.Reverse(later.Maps[0].Difficulties);
+    var kept = await storage.SaveAsync(later, pp, later.TotalMaps, default);
+    if (kept.UpdatedAt != current.UpdatedAt || !original.SequenceEqual(File.ReadAllBytes(storage.FilePath(pp))))
+        throw new Exception("Timestamp or ordering rewrote PPv3");
+    Array.Reverse(later.Maps[0].Difficulties);
+    current = later;
+    Console.WriteLine("PASS unchanged PPv3 timestamp and ordering");
     var ds = current.Maps[0].Difficulties;
     ds[0] = ds[0] with { Plays = 999 };
     await Save();
+    if ((await storage.LoadAsync(pp))!.Maps[0].Difficulties[0].Plays != 999)
+        throw new Exception("Play count change lost");
     if (DatabaseService.Snapshots(folder.FullName).Any()) throw new Exception("Spurious history");
     ds[0] = ds[0] with { Stars = ds[0].Stars + 0.00001 };
     await Save();

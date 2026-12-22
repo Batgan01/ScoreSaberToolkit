@@ -33,6 +33,12 @@ jobs:
         run: |
           git diff --exit-code -- dist/Database/Default.json dist/PlaylistData/Default.js dist/PlaylistData/Default.version.js
           if ($LASTEXITCODE -ne 0) { throw 'Default changed' }
+          git diff --quiet -- dist/Database/PPv3.json
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host 'PPv3 unchanged. Skipping commit and push.'
+            exit 0
+          }
+          if ($LASTEXITCODE -ne 1) { throw 'PPv3 comparison failed' }
           git add -- 'dist/Database/PPv3*.json' 'dist/PlaylistData/PPv3*.js' dist/PlaylistData/history.js 'docs/Data/PPv3*.json.gz' docs/Data/manifest.json
           if ($LASTEXITCODE -ne 0) { throw 'Staging failed' }
           git diff --cached --quiet
