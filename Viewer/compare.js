@@ -1,7 +1,7 @@
 (()=>{
 'use strict'
 const form=$('filters'), f=form.elements, pageSize=100
-let data=[], filtered=[], page=0, sort='abs', desc=true, view='table', region=null
+let data=[], filtered=[], page=0, sort='delta', desc=true, view='table', region=null
 const excluded=new Set()
 const bounds=[
  ['a','A ★'],['b','B ★'],['delta','변화량 ★'],['abs','절대 변화량 ★'],
@@ -263,11 +263,11 @@ form.oninput=e=>{
       sort='delta'
       desc=q==='buff'
       f.direction.value=''
-    }else{sort='abs';desc=true}
+    }else{sort='delta';desc=true}
   }
   apply()
 }
-$('clearFilters').onclick=()=>{form.reset();region=null;sort='abs';desc=true;apply()}
+$('clearFilters').onclick=()=>{form.reset();region=null;sort='delta';desc=true;apply()}
 function selection(){
   let n=0
   const hashes=new Set()

@@ -22,7 +22,13 @@ try{
  const size=async()=>Number((await p.locator('#metrics b').first().innerText()).replaceAll(',',''))
  console.log(await p.innerText('#metrics'))
  assert.equal(await size(),rows.length)
- assert.equal(+await p.innerText('#results tr:first-child td:nth-child(7)'),Math.max(...rows.map(r=>Math.abs(r.diff))))
+ async function checkDefaultSort(){
+   assert.equal(await p.inputValue('#order'),'delta')
+   assert.equal(await p.innerText('#reverse'),'↓ 내림차순')
+   const first=await p.innerText('#results tr:first-child td:nth-child(6)')
+   assert.equal(Number(first),Number(Math.max(...rows.map(r=>r.diff)).toFixed(2)))
+ }
+ await checkDefaultSort()
  await p.screenshot({path:'../obj/compare.png'})
  const quick='#filters [name=quick]'
  for(const preset of ['buff','nerf','major','stable','10','11','12','13']){
@@ -30,7 +36,12 @@ try{
    const n=['buff','nerf'].includes(preset)?100:rows.filter(r=>preset==='major'?Math.abs(r.diff)>=2:preset==='stable'?Math.abs(r.diff)<=.1:r.a<+preset&&r.b>=+preset).length
    assert.equal(await size(),n,preset)
  }
+ await p.selectOption(quick,'nerf')
+ await p.selectOption(quick,'')
+ await checkDefaultSort()
+ await p.selectOption('#order','abs')
  await p.click('#clearFilters')
+ await checkDefaultSort()
  await p.selectOption('[name=direction]','0')
  assert.equal(await size(),rows.filter(r=>r.diff===0).length)
  await p.click('#clearFilters')
