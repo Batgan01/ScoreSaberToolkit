@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync,readdirSync,mkdirSync} from 'node:fs'
+import {readFileSync,writeFileSync,renameSync,rmSync,readdirSync,mkdirSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 process.chdir(import.meta.dirname)
 const read=p=>readFileSync(p,'utf8')
@@ -13,7 +13,7 @@ const parts={
 }
 const template=read('index.html')
 const html=()=>template.replace(/@@(\w+)@@/g,(_,k)=>parts[k])
-writeFileSync('../dist/ScoreSaberToolkit.html',html())
+const viewer=html()
 const dir='../dist/Database/'
 const pack=db=>gzipSync(JSON.stringify(db)).toString('base64')
 parts.updateButton=''
@@ -35,8 +35,16 @@ function buildLite(){
 }
 mkdirSync('../docs',{recursive:true})
 const standalone=buildLite()
-writeFileSync('../docs/index.html',standalone)
+function publish(path,content){
+  const tmp=path+'.'+process.pid+'.tmp'
+  try{
+    writeFileSync(tmp,content)
+    renameSync(tmp,path)
+  }finally{rmSync(tmp,{force:true})}
+}
+publish('../dist/ScoreSaberToolkit.html',viewer)
+publish('../docs/index.html',standalone)
 if(!process.argv.includes('--pages-only')){
   mkdirSync('../Lite',{recursive:true})
-  writeFileSync('../Lite/ScoreSaberToolkit.html',standalone)
+  publish('../Lite/ScoreSaberToolkit.html',standalone)
 }

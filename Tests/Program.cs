@@ -48,6 +48,19 @@ try
     Console.WriteLine("PASS PPv3 history");
     if (!File.ReadAllText(Path.Combine(folder.FullName, "PlaylistData", "history.js")).Contains("PPv3_"))
         throw new Exception("Browser index missing");
+    var dist = Directory.CreateDirectory(Path.Combine(folder.FullName, "dist")).FullName;
+    var database = Path.Combine(dist, "Database");
+    if (await ViewerBuild.RunAsync(dist, database, default)) throw new Exception("Unexpected standalone build");
+    var viewer = Path.Combine(folder.FullName, "Viewer");
+    Directory.CreateDirectory(Path.Combine(viewer, "node_modules"));
+    var script = Path.Combine(viewer, "build.mjs");
+    File.WriteAllText(script, "import {writeFileSync} from 'node:fs'; writeFileSync('built.txt','ok')");
+    if (!await ViewerBuild.RunAsync(dist, database, default) || !File.Exists(Path.Combine(folder.FullName, "built.txt")))
+        throw new Exception("Build did not run");
+    File.WriteAllText(script, "process.exit(1)");
+    try { await ViewerBuild.RunAsync(dist, database, default); throw new Exception("Build failure ignored"); }
+    catch (IOException e) when (e.Message.Contains("exited with 1")) {}
+    Console.WriteLine("PASS automatic build, standalone skip and failure handling");
     File.Delete(path);
     folder.Delete(true);
 }

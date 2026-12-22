@@ -22,7 +22,7 @@ try{
  assert.equal(await p.inputValue('#compareTitle'),'내 목록')
  assert.equal(await p.isChecked('#results input:first-child >> nth=0'),false)
  await p.reload()
- assert.equal(await p.innerText('#load'),'DB 불러오기')
+ assert.equal(await p.innerText('#update'),'↻ DB 갱신')
  await p.click('#generatorTab')
  await p.waitForSelector('.open')
  await p.fill('[name=lo]','8.25')
