@@ -18,7 +18,7 @@ try{
   await page.goto(pathToFileURL(root+'Lite.html').href)
   await page.waitForSelector('#results tr')
   assert.equal(await page.locator('#update').count(),0)
-  assert(await page.isVisible('#load'))
+  assert.equal(await page.locator('#load,#files').count(),0)
   const ids=await page.locator('#sourceA option').evaluateAll(opts=>opts.slice(2).map(o=>o.value))
   for(const id of ids){
     await page.selectOption('#sourceA',id)
@@ -32,6 +32,7 @@ try{
   execFileSync(root+exe,[],{input:'0\n'})
   await page.goto(pathToFileURL(root+html).href)
   await page.waitForSelector('#results tr')
+  assert.equal(await page.locator('#load,#files').count(),0)
   assert(await page.isVisible('#update'))
   assert.equal(await page.locator('#snapshot').textContent(),'')
   assert.deepEqual(errors,[])

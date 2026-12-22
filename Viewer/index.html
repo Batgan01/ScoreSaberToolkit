@@ -3,7 +3,7 @@
 <title>ScoreSaber Toolkit</title>
 <style>@font-face{font-family:Inter;font-weight:700;src:url(data:font/woff2;base64,@@font@@)}@@css@@</style>
 <header><strong><i>✦</i> ScoreSaber <span>Toolkit</span></strong>
-<div><small id="status" hidden></small> <span id="language" role="group" aria-label="Language / 언어"><button lang="en" data-lang="en">EN</button><button lang="ko" data-lang="ko">KR</button></span> <button id="load">DB 불러오기</button> @@updateButton@@<input type="file" hidden multiple accept=".json" id="files"></div></header>
+<div><small id="status" hidden></small> <span id="language" role="group" aria-label="Language / 언어"><button lang="en" data-lang="en">EN</button><button lang="ko" data-lang="ko">KR</button></span> @@updateButton@@</div></header>
 <output id="notice" hidden aria-live="polite"></output>
 <nav id="workspace"><button id="compareTab" aria-pressed="true">Compare</button><button id="generatorTab" aria-pressed="false">Playlist Generator</button></nav>
 <main id="generator" hidden>
@@ -23,7 +23,7 @@
 <details open><summary>곡 필터</summary>
 <input name="query" placeholder="곡명, 아티스트, 매퍼, 맵 키 검색" aria-label="곡 검색">
 <div id="diffs"></div>
-<select name="sort" aria-label="정렬"><option value="low" selected>별점 오름차순 (Ascending)</option><option value="high">별점 내림차순 (Descending)</option><option value="date">최근 랭크 등록순</option><option value="plays">플레이 수 높은 순</option><option value="title">곡명순</option><option value="bpm">BPM 높은 순</option></select>
+<select name="sort" aria-label="정렬"><option value="delta" selected>별점 변화량 내림차순 (PPv3 − Default)</option><option value="low">별점 오름차순 (Ascending)</option><option value="high">별점 내림차순 (Descending)</option><option value="date">최근 랭크 등록순</option><option value="plays">플레이 수 높은 순</option><option value="title">곡명순</option><option value="bpm">BPM 높은 순</option></select>
 </details>
 <details><summary>상세 필터</summary>
 <label>게임 모드<select name="characteristic"></select></label>

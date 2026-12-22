@@ -55,7 +55,7 @@ function validate(db){
   if(!db || db.schemaVersion!==1 || !['Default','PPv3'].includes(db.realm) ||
     db.realmId!==(db.realm==='Default'?1:2) || !Array.isArray(db.maps) ||
     !db.totalMaps || db.maps.length!==db.totalMaps || !Number.isFinite(Date.parse(db.updatedAt)))
-    throw Error(t('Downloader의 Default.json 또는 PPv3.json을 선택하세요.'))
+    throw Error(t('DB 형식이 올바르지 않습니다.'))
   const ids=new Set()
   const entries=[]
   for(const m of db.maps){
@@ -72,27 +72,24 @@ function validate(db){
   }
   return {...db,entries}
 }
-function install(dbs,source='수동'){
+const starChanges=new Map()
+function install(dbs,source){
   const checked=dbs.map(validate)
   for(const db of checked) databases.set(db.realm,{...db,source})
-  if(source==='수동'&&checked.length===1) fields.realm.value=checked[0].realm
+  starChanges.clear()
+  const baseline=new Map(databases.get('Default')?.entries.map(({d})=>[d.leaderboardId,d.stars]))
+  for(const {d} of databases.get('PPv3')?.entries??[]){
+    const prior=baseline.get(d.leaderboardId)
+    if(prior!=null) starChanges.set(d.leaderboardId,Number((d.stars-prior).toFixed(10)))
+  }
   const modes=new Set([...databases.values()].flatMap(db=>db.entries.map(e=>e.d.characteristic)))
   const old=fields.characteristic.value
   fields.characteristic.replaceChildren(new Option(t('전체'),''),...[...modes].map(m=>new Option(m,m,m==='Standard',m==='Standard')))
   if(modes.has(old)||(!old&&fields.characteristic.dataset.initialized)) fields.characteristic.value=old
   fields.characteristic.dataset.initialized='1'
-  if(source==='수동') omitted.clear()
   render()
   document.dispatchEvent(new Event('databasechange'))
 }
-$('files').onchange=async e=>{
-  try{
-    const files=[...e.target.files]
-    if(files.length) install(await Promise.all(files.map(async f=>JSON.parse((await f.text()).replace(/^\uFEFF/,'')))))
-  }catch(err){alert(t('DB 불러오기 실패')+' · '+err.message)}
-  e.target.value=''
-}
-$('load').onclick=()=>$('files').click()
 function cover(start){
   if(covers.has(start)) return covers.get(start)
   const canvas=node('canvas')
@@ -152,7 +149,9 @@ function filterEntries(db,s){
     text.includes(s.query.trim().toLowerCase())&&m.levelAuthorName.toLowerCase().includes(s.mapper.trim().toLowerCase())&&
     !exclude.some(k=>text.includes(k))&&match(m.bpm,'bpm')&&match(d.plays,'plays')&&
     (!s.dateMin||d.rankedAt?.slice(0,10)>=s.dateMin)&&(!s.dateMax||d.rankedAt?.slice(0,10)<=s.dateMax))
+  const delta=entry=>starChanges.get(entry.d.leaderboardId)??-Infinity
   return results.sort({
+    delta:(a,b)=>delta(b)-delta(a)||a.d.leaderboardId-b.d.leaderboardId,
     high:(a,b)=>b.d.stars-a.d.stars,low:(a,b)=>a.d.stars-b.d.stars,
     plays:(a,b)=>(b.d.plays??-1)-(a.d.plays??-1),bpm:(a,b)=>b.m.bpm-a.m.bpm,
     date:(a,b)=>(b.d.rankedAt||'').localeCompare(a.d.rankedAt||''),title:(a,b)=>a.m.songName.localeCompare(b.m.songName)
@@ -284,7 +283,7 @@ function render(){
   if(!db){
     rows=[]
     draw()
-    $('status').textContent=t('DB를 불러오세요.')
+    $('status').textContent=t('DB가 없습니다. Downloader를 실행하세요.')
     return
   }
   $('status').textContent=t(db.source)+' · '+s.realm+' · '+t('{0} 맵',number(db.totalMaps))+' · '+db.updatedAt.slice(0,16).replace('T',' ')+' UTC'
@@ -401,7 +400,6 @@ window.playlistData=(id,version,payload)=>{
   try{
     const db=unpack(payload)
     if(db.realm!==id)throw Error(t('Realm 불일치'))
-    if(databases.get(id)?.source==='수동') return
     install([db],'자동')
     versions.set(id,version)
   }catch(e){$('hint').textContent=id+' '+t('동기화 실패')+' · '+e.message}
@@ -426,7 +424,6 @@ function notice(message,finish=false){
     started=0
     clearInterval(polling)
     $('update').disabled=false
-    $('load').disabled=false
     hideNotice=setTimeout(()=>$('notice').hidden=true,10000)
   }
 }
@@ -437,12 +434,6 @@ window.playlistUpdate=(time,state)=>{
     notice(state==='starting'?'Downloader 시작 중…':state)
     return
   }
-  if(['done','built','buildFailed'].includes(state)){
-    for(const db of databases.values()) if(db.source==='수동'){
-      db.source='동기화 중'
-      versions.clear()
-    }
-  }
   sync()
   notice(({built:'DB 갱신 및 Lite와 Pages 빌드 완료',buildFailed:'DB 저장 완료 · 빌드 실패 · downloader.log를 확인하세요.',
     done:'Default와 PPv3 갱신 완료',failed:'갱신 오류 · downloader.log를 확인하세요.',
@@ -451,7 +442,7 @@ window.playlistUpdate=(time,state)=>{
 if(!embedded) $('update').onclick=()=>{
   started=Date.now()
   acknowledged=false
-  $('update').disabled=$('load').disabled=true
+  $('update').disabled=true
   notice('브라우저에서 Downloader 열기를 허용하세요. Default와 PPv3를 갱신합니다.')
   polling=setInterval(()=>{
     if(Date.now()-started>(acknowledged?600000:30000)){
@@ -479,7 +470,7 @@ async function init(){
     window.liteHistory(lite.history)
     return
   }
-  $('sources').textContent=t('DB를 불러오세요.')
+  $('sources').textContent=t('DB가 없습니다. Downloader를 실행하세요.')
   render()
   $('update').disabled=false
   sync()
