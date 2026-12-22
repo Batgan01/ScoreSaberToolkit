@@ -9,13 +9,14 @@ presets.json
 Settings/
 Logs/
 **/PlaylistData/*
-!/dist/PlaylistData/shared.js
-!/dist/PlaylistData/Shared_*.js
+!/dist/PlaylistData/Default.js
+!/dist/PlaylistData/Default.version.js
+!/dist/PlaylistData/PPv3.js
+!/dist/PlaylistData/PPv3.version.js
+!/dist/PlaylistData/PPv3_*.js
+!/dist/PlaylistData/history.js
 
-# Ship dist directly. Keep local databases and backups out of version control.
 **/Database/*
-!**/Database/Shared/
-**/Database/Shared/*
-!**/Database/Shared/PPv3_*.json
-
-!/dist/Database/Shared/Default.json
+!/dist/Database/Default.json
+!/dist/Database/PPv3.json
+!/dist/Database/PPv3_*.json

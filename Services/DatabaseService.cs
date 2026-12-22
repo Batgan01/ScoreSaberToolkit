@@ -52,11 +52,7 @@ public class DatabaseService(string directory, bool indent)
         return db;
     }
 
-    public string HistoryDirectory => Path.Combine(directory, "History");
-
-    public string SharedDirectory => Path.Combine(directory, "Shared");
-
-    public static bool IsSnapshotName(string name) =>
+    private static bool IsSnapshotName(string name) =>
         System.Text.RegularExpressions.Regex.IsMatch(name, @"\APPv3_[0-9]{8}_[0-9]{6}_[0-9]{7}(_[0-9]+)?\.json\z");
 
     public static IEnumerable<string> Snapshots(string folder) =>
@@ -71,28 +67,6 @@ public class DatabaseService(string directory, bool indent)
         var path = stem + ".json";
         for (var i = 1; File.Exists(path); i++) path = $"{stem}_{i:D6}.json";
         return path;
-    }
-
-    public async Task<string?> PublishSharedAsync(string source)
-    {
-        var db = await ReadAsync(source, default);
-        Validate(db, ScoreSaberRealm.PPv3, db.TotalMaps);
-        foreach (var file in Snapshots(SharedDirectory))
-        {
-            var other = await ReadAsync(file, default);
-            Validate(other, ScoreSaberRealm.PPv3, other.TotalMaps);
-            if (SameVersion(db, other)) return null;
-        }
-        var path = SnapshotPath(SharedDirectory, db.UpdatedAt);
-        var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            await using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                await JsonSerializer.SerializeAsync(output, db, options);
-            File.Move(temp, path);
-            return path;
-        }
-        finally { File.Delete(temp); }
     }
 
     private static IEnumerable<(long, double, string, string, string)> Signature(MapDatabase db) =>
@@ -144,7 +118,7 @@ public class DatabaseService(string directory, bool indent)
             if (realm == ScoreSaberRealm.PPv3 && await LoadAsync(realm) is { } previous &&
                 !SameVersion(previous, db))
             {
-                var backup = SnapshotPath(HistoryDirectory, previous.UpdatedAt);
+                var backup = SnapshotPath(directory, previous.UpdatedAt);
                 token.ThrowIfCancellationRequested();
                 File.Replace(temp, path, backup);
                 return;

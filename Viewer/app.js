@@ -383,20 +383,6 @@ function unpack(base64){
 }
 const embedded=$('snapshot').textContent.trim()
 const timestamp=utc=>utc.slice(0,19)+utc.slice(19).replace(/[.Z]/g,'').padEnd(7,'0')
-const localCandidates=new Map()
-function offer(db,source){
-  const old=databases.get(db.realm)
-  if(source==='자동') localCandidates.set(db.realm,validate(db))
-  if(old?.source==='수동')return
-  if(old&&old.source!=='동기화 중'){
-    const diff=timestamp(db.updatedAt).localeCompare(timestamp(old.updatedAt))
-    if(diff<0||(!diff&&source!=='자동')){
-      document.dispatchEvent(new Event('databasechange'))
-      return
-    }
-  }
-  install([db],source)
-}
 const versions=new Map(), pending=new Set()
 function loadLocal(file,nonce,onError){
   if(pending.has(file)) return
@@ -414,14 +400,15 @@ window.playlistData=(id,version,payload)=>{
   if(busy||$('modal').open)return
   try{
     const db=unpack(payload)
-    if(db.realm!==id.replace(/^Shared_/,''))throw Error(t('Realm 불일치'))
-    offer(db,id.startsWith('Shared_')?'Shared':'자동')
+    if(db.realm!==id)throw Error(t('Realm 불일치'))
+    if(databases.get(id)?.source==='수동') return
+    install([db],'자동')
     versions.set(id,version)
   }catch(e){$('hint').textContent=id+' '+t('동기화 실패')+' · '+e.message}
 }
 function sync(){
   if(embedded||document.hidden||busy||$('modal').open) return
-  for(const file of ['history','shared','Shared_Default.version','Default.version','PPv3.version'])
+  for(const file of ['history','Default.version','PPv3.version'])
     loadLocal(file,Date.now())
 }
 let started=0, acknowledged=false, polling, hideNotice

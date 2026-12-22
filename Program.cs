@@ -41,7 +41,6 @@ using var http = new HttpClient(new HttpClientHandler { AutomaticDecompression =
     { Timeout = Timeout.InfiniteTimeSpan };
 http.DefaultRequestHeaders.UserAgent.ParseAdd("ScoreSaberDownloader/1.0");
 var storage = new DatabaseService(directory, config.WriteIndented);
-var sharedStorage = new DatabaseService(storage.SharedDirectory, config.WriteIndented);
 var service = new MapDownloadService(new ScoreSaberClient(http, config), storage, config);
 var realms = Enum.GetValues<ScoreSaberRealm>();
 
@@ -63,7 +62,7 @@ bool Sync(MapDatabase db)
     {
         PlaylistSync.Publish(root, db);
         if (db.RealmId == (int)ScoreSaberRealm.PPv3)
-            PlaylistSync.PublishHistory(root, storage.HistoryDirectory, storage.SharedDirectory);
+            PlaylistSync.PublishHistory(root, directory);
         return true;
     }
     catch (Exception e)
@@ -79,12 +78,6 @@ while (true)
     if (!automatic)
     {
         Console.WriteLine("\nDatabase Status");
-        try
-        {
-            if (await sharedStorage.LoadAsync(ScoreSaberRealm.Default) is { } sharedDefault)
-                PlaylistSync.Publish(root, sharedDefault, shared: true);
-        }
-        catch (Exception e) { Console.Error.WriteLine($"Shared Default unreadable: {e.Message}"); }
         foreach (var realm in realms)
         {
             try
@@ -92,12 +85,12 @@ while (true)
                 var db = await storage.LoadAsync(realm);
                 if (db != null) Sync(db);
                 else if (realm == ScoreSaberRealm.PPv3)
-                    PlaylistSync.PublishHistory(root, storage.HistoryDirectory, storage.SharedDirectory);
+                    PlaylistSync.PublishHistory(root, directory);
                 Console.WriteLine(db == null ? $"{realm,-9} No database" : ConsoleView.Summary(db, storage.FilePath(realm)));
             }
             catch (Exception e) { Console.WriteLine($"{realm} unreadable: {e.Message}"); }
         }
-        Console.Write("\n[1] Update All\n[2] Update Default\n[3] Update PPv3\n[4] Database Information\n[5] Open Database Folder\n[6] Publish to Shared\n[0] Exit\n> ");
+        Console.Write("\n[1] Update All\n[2] Update Default\n[3] Update PPv3\n[4] Database Information\n[5] Open Database Folder\n[0] Exit\n> ");
     }
     var choice = automatic ? "1" : Console.ReadLine()?.Trim();
     if (choice is null or "0") return 0;
@@ -119,51 +112,6 @@ while (true)
     {
         try { Process.Start(new ProcessStartInfo(directory) { UseShellExecute = true }); }
         catch (Exception e) { Console.Error.WriteLine(e.Message); }
-        continue;
-    }
-    if (choice == "6")
-    {
-        try
-        {
-            Console.Write("[1] Default (replace Shared Default)\n[2] PPv3 (add snapshot)\n[0] Cancel\n> ");
-            var publishRealm = Console.ReadLine()?.Trim();
-            if (publishRealm == "1")
-            {
-                if (!updateLock.WaitOne(0)) { Console.WriteLine("Update already running"); continue; }
-                try
-                {
-                    var db = await storage.LoadAsync(ScoreSaberRealm.Default);
-                    if (db == null) { Console.WriteLine("No local Default database."); continue; }
-                    if (await sharedStorage.LoadAsync(ScoreSaberRealm.Default) is { } previous && previous.UpdatedAt >= db.UpdatedAt)
-                    {
-                        Console.WriteLine("Shared Default is already up to date.");
-                        continue;
-                    }
-                    await sharedStorage.SaveAsync(db, ScoreSaberRealm.Default, db.TotalMaps, default);
-                    Console.WriteLine("Shared Default updated.");
-                }
-                finally { updateLock.Release(); }
-                continue;
-            }
-            if (publishRealm != "2") continue;
-            var sources = DatabaseService.Snapshots(storage.HistoryDirectory).ToList();
-            var current = storage.FilePath(ScoreSaberRealm.PPv3);
-            if (File.Exists(current)) sources.Insert(0, current);
-            if (sources.Count == 0) { Console.WriteLine("No local PPv3 data available."); continue; }
-            Console.WriteLine("Publish a local PPv3 snapshot to " + storage.SharedDirectory);
-            for (int i = 0; i < sources.Count; i++)
-                Console.WriteLine($"[{i + 1}] {(sources[i] == current ? "Current" : Path.GetFileName(sources[i]))}");
-            Console.Write("[0] Cancel\n> ");
-            if (!int.TryParse(Console.ReadLine(), out var index) || index < 1 || index > sources.Count) continue;
-            if (!updateLock.WaitOne(0)) { Console.WriteLine("Update already running"); continue; }
-            try
-            {
-                var saved = await storage.PublishSharedAsync(sources[index - 1]);
-                Console.WriteLine(saved == null ? "Already in Shared." : $"Saved locally to {saved}");
-            }
-            finally { updateLock.Release(); }
-        }
-        catch (Exception e) { Console.Error.WriteLine($"Publish failed: {e.Message}"); }
         continue;
     }
     if (choice is not ("1" or "2" or "3")) continue;

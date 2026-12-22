@@ -11,7 +11,7 @@ try{
   for(const name of [exe,html]) copyFileSync('../dist/'+name,root+name)
   mkdirSync(root+'Database')
   copyFileSync('../dist/Database/Default.json',root+'Database/Default.json')
-  execFileSync(root+exe,[],{input:'6\n1\n0\n'})
+  execFileSync(root+exe,[],{input:'0\n'})
   const page=await browser.newPage({locale:"ko-KR",offline:true})
   await page.goto(pathToFileURL(root+html).href)
   await page.click('#generatorTab')
@@ -31,12 +31,11 @@ try{
     assert.equal(await page.locator('#metrics b').first().textContent(),String(expected))
     console.log(await page.innerText('#status'))
   }
-  mkdirSync(root+'Database/History')
   const ids=['PPv3_20261219_120000_0000000','PPv3_20261219_130000_0000000']
   for(const [i,id] of ids.entries()){
     db.updatedAt='2026-12-19T1'+(2+i)+':00:00.000Z'
     db.maps[0].difficulties.find(d=>d.status==='RANKED').stars+=1
-    writeFileSync(root+'Database/History/'+id+'.json',JSON.stringify(db))
+    writeFileSync(root+'Database/'+id+'.json',JSON.stringify(db))
   }
   execFileSync(root+exe,[],{input:'0\n'})
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
@@ -49,27 +48,7 @@ try{
   await page.click('#swap')
   assert.equal(await page.locator('#metrics b').nth(1).innerText(),'1')
   console.log('History pair and swap passed')
-  const publish=()=>execFileSync(root+exe,[],{input:'6\n2\n1\n6\n2\n2\n0\n',encoding:'utf8'})
-  assert.equal(publish().split('Saved locally to').length,3)
-  assert.equal(publish().split('Already in Shared.').length,3)
-  // Advance Current so the published copy is now a historical choice.
-  db.updatedAt=new Date(Date.now()+10000).toISOString()
-  writeFileSync(root+'Database/PPv3.json',JSON.stringify(db))
-  execFileSync(root+exe,[],{input:'0\n'})
-  await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
-  const shared=page.locator('#sourceA option[value^=Shared_]')
-  await shared.first().waitFor({state:'attached'})
-  assert.equal(await shared.count(),1)
-  const values=await page.locator('#sourceA option').evaluateAll(opts=>opts.map(o=>o.value))
-  assert.deepEqual(values,['Default','PPv3',await shared.first().getAttribute('value'),ids[1],ids[0]])
-  await page.click('#previous')
-  assert.equal(await page.inputValue('#sourceA'),values[2])
-  await page.selectOption('#sourceB',ids[1])
-  await page.selectOption('#sourceA',await shared.first().getAttribute('value'))
-  await page.selectOption('#sourceB',ids[1])
-  await page.waitForFunction(()=>document.querySelector('#sources').textContent.includes('(Shared)'))
-  assert.equal(await page.locator('#metrics b').nth(1).innerText(),'1')
-  console.log('Shared export, deduplication and comparison passed')
+  assert.deepEqual(await page.locator('#sourceA option').evaluateAll(opts=>opts.map(o=>o.value)),['Default','PPv3',ids[1],ids[0]])
   await page.click('#generatorTab')
   assert.equal(await page.inputValue('[name=lo]'),'8.25')
 }finally{

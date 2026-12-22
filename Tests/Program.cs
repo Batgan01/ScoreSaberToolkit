@@ -38,22 +38,16 @@ try
     var ds = current.Maps[0].Difficulties;
     ds[0] = ds[0] with { Plays = 999 };
     await Save();
-    if (Directory.Exists(storage.HistoryDirectory)) throw new Exception("Spurious history");
+    if (DatabaseService.Snapshots(folder.FullName).Any()) throw new Exception("Spurious history");
     ds[0] = ds[0] with { Stars = ds[0].Stars + 0.00001 };
     await Save();
     ds[1] = ds[1] with { Status = "RANKED" };
     await Save();
-    PlaylistSync.PublishHistory(folder.FullName, storage.HistoryDirectory);
-    if (Directory.GetFiles(storage.HistoryDirectory).Length != 2) throw new Exception("History collision");
+    PlaylistSync.PublishHistory(folder.FullName, folder.FullName);
+    if (DatabaseService.Snapshots(folder.FullName).Count() != 2) throw new Exception("History collision");
     Console.WriteLine("PASS PPv3 history");
-    var snapshot = DatabaseService.Snapshots(storage.HistoryDirectory).First();
-    var saved = await storage.PublishSharedAsync(snapshot);
-    if (saved == null || !File.Exists(saved) || await storage.PublishSharedAsync(snapshot) != null)
-        throw new Exception("Local shared export or duplicate detection failed");
-    PlaylistSync.PublishHistory(folder.FullName, storage.HistoryDirectory, storage.SharedDirectory);
-    if (!File.ReadAllText(Path.Combine(folder.FullName, "PlaylistData", "shared.js")).Contains("Shared_"))
-        throw new Exception("Shared browser index missing");
-    Console.WriteLine("PASS local Shared export and duplicate detection");
+    if (!File.ReadAllText(Path.Combine(folder.FullName, "PlaylistData", "history.js")).Contains("PPv3_"))
+        throw new Exception("Browser index missing");
     File.Delete(path);
     folder.Delete(true);
 }

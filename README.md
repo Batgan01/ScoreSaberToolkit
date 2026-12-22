@@ -16,8 +16,7 @@ ScoreSaber Toolkit comes with bundled databases, so you can start using it immed
 
 - **Default** — Standard ScoreSaber ratings.
 - **PPv3 (Current)** — The latest locally available PPv3 ratings.
-- **History** — Previous PPv3 versions automatically saved when rating changes are detected.
-- **Shared** — Historical PPv3 versions provided with this repository.
+- **Previous versions** — Dated PPv3 snapshots saved alongside Default.json and PPv3.json in `dist/Database/`.
 
 You can compare any two available versions in the Compare tab.
 
@@ -39,8 +38,8 @@ If you move the project folder, run `RegisterDownloader.cmd` again.
 
 ## Updating the Toolkit
 
-Run `git pull` to receive the latest application updates and shared databases.
-Your personal databases and version history will be preserved.
+Back up local database changes before running `git pull`. The repository includes the current databases and dated snapshots. Local edits to tracked files may conflict with incoming updates.
+
 ## AI Assistance Disclaimer
 
 AI tools were used to assist with code generation, debugging,

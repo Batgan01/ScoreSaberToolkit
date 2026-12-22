@@ -27,36 +27,13 @@ try{
   }
   console.log('Standalone Lite: '+ids.length+' historical versions')
   for(const file of [html,exe]) copyFileSync('../dist/'+file,root+file)
-  mkdirSync(root+'Database/Shared',{recursive:true})
-  const url=pathToFileURL(root+html).href
-  function write(realm,shared,day){
-    const db=JSON.parse(readFileSync('../dist/Database/'+realm+'.json'))
-    db.updatedAt='2026-01-0'+day+'T00:00:00.000Z'
-    db.maps=db.maps.slice(0,day*10)
-    db.totalMaps=db.maps.length
-    const name=shared&&realm==='PPv3'?'PPv3_2026010'+day+'_000000_0000000':realm
-    writeFileSync(root+'Database/'+(shared?'Shared/':'')+name+'.json',JSON.stringify(db))
-  }
-  async function check(expected){
-    execFileSync(root+exe,[],{input:'0\n'})
-    await page.goto(url)
-    await page.waitForFunction(want=>['Default','PPv3'].every((realm,i)=>databases.get(realm)?.totalMaps===want[i]),expected)
-    assert(await page.isVisible('#update'))
-    assert.equal(await page.locator('#snapshot').textContent(),'')
-    console.log(await page.innerText('#sources'))
-  }
-  write('Default',true,2)
-  write('PPv3',true,2)
-  await check([20,20])
-  write('Default',false,1)
-  write('PPv3',false,3)
-  await check([20,30])
-  write('Default',false,4)
-  write('PPv3',true,4)
-  await check([40,40])
-  await page.waitForSelector('#sourceA option[value^=Local_]',{state:'attached'})
-  await page.click('#previous')
-  assert.match(await page.innerText('#sources'),/2026-01-03/)
+  mkdirSync(root+'Database')
+  for(const file of ['Default.json','PPv3.json'])copyFileSync('../dist/Database/'+file,root+'Database/'+file)
+  execFileSync(root+exe,[],{input:'0\n'})
+  await page.goto(pathToFileURL(root+html).href)
+  await page.waitForSelector('#results tr')
+  assert(await page.isVisible('#update'))
+  assert.equal(await page.locator('#snapshot').textContent(),'')
   assert.deepEqual(errors,[])
 }finally{
   await browser.close()
