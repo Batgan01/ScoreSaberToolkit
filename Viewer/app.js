@@ -375,6 +375,9 @@ function unpack(base64){
   return JSON.parse(fflate.strFromU8(fflate.gunzipSync(bytes)))
 }
 const webViewer=!$('update')
+// Detail URLs live one directory deeper than the viewer and its data.
+const viewerUrl=new URL(location.href)
+viewerUrl.hash=''
 async function webDatabase(id,version=id){
   if(!/^(Default|PPv3(_\d{8}_\d{6}_\d{7}(_\d+)?)?)$/.test(id)) throw Error(id)
   const db=await webJson(id,version)
@@ -382,7 +385,7 @@ async function webDatabase(id,version=id){
   return db
 }
 async function webJson(id,version){
-  const res=await fetch('./Data/'+id+'.json.gz?v='+encodeURIComponent(version))
+  const res=await fetch(new URL('./Data/'+id+'.json.gz?v='+encodeURIComponent(version),viewerUrl))
   if(!res.ok) throw Error(id+' HTTP '+res.status)
   const bytes=new Uint8Array(await res.arrayBuffer())
   return JSON.parse(fflate.strFromU8(bytes[0]===31?fflate.gunzipSync(bytes):bytes))

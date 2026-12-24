@@ -96,6 +96,7 @@ function showCover(url){
 }
 songDialog.onclose=()=>{
   if(songDialog.open)return
+  if(webViewer&&location.href!==viewerUrl.href)history.replaceState(null,'',viewerUrl)
   clearArt()
   $('songLevels').replaceChildren()
   $('starGraph').replaceChildren()
@@ -108,13 +109,17 @@ function starDelta(a,b){
   return node('span',(diff>0?'+':'')+diff.toFixed(2),diff>0?'up':diff<0?'down':'')
 }
 const shareLevel=$('shareLevel')
-function selectLeaderboard(id){
+function selectLeaderboard(id,available){
   $('scoreLink').href='https://scoresaber.com/leaderboard/'+id
   shareLevel.textContent=t('링크 복사')
-  shareLevel.hidden=false
-  const base=webViewer?location.href:siteBase
-  const url=new URL('leaderboard/'+id+'.html',base)
+  shareLevel.hidden=!available
+  const url=new URL('leaderboard/'+id+'.html',webViewer?viewerUrl:siteBase)
   if(timelineVersion)url.searchParams.set('v',timelineVersion)
+  if(webViewer){
+    const target=available?url:viewerUrl
+    if(location.href!==target.href)history.replaceState(null,'',target)
+  }
+  if(!available)return
   shareLevel.onclick=async()=>{
     const action=shareLevel.onclick
     try{
@@ -162,8 +167,7 @@ async function openSong(m,d){
     const a=entry?.default,b=entry?.changes.at(-1)?.[1]
     const row=button('',()=>{
       for(const el of levels.children) el.setAttribute('aria-pressed',el===row)
-      selectLeaderboard(id)
-      shareLevel.hidden=a==null&&b==null
+      selectLeaderboard(id,a!=null||b!=null)
       renderStars(data.dates,entry)
     },'songRow')
     row.append(node('span',(multiple?level.characteristic+' · ':'')+level.difficulty.replace('ExpertPlus','Expert+')),
