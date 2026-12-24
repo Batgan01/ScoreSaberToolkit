@@ -1,4 +1,5 @@
 import {starTimeline} from './timeline.mjs'
+import {preview} from './previews.mjs'
 import {chromium} from 'playwright-core'
 import {copyFileSync,readFileSync,writeFileSync,mkdtempSync,mkdirSync,rmSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -7,6 +8,11 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
 process.chdir(import.meta.dirname)
+const example=preview({songName:'Example',songAuthorName:'Artist',levelAuthorName:'Mapper'},
+  {leaderboardId:1,difficulty:'ExpertPlus',characteristic:'Standard'},
+  {default:13.24,changes:[[0,13.57],[1,13.62],[2,13.82]]},'https://viewer.test/')
+assert.equal(example.match(/property="og:description" content="([^"]*)"/)[1],
+  '▲ 13.24 ★ → 13.82 ★  (+0.58)\n\nby Artist\nmapped by Mapper\n\nDifficulty History\n13.24 → 13.57 → 13.62 → 13.82')
 // Unchanged values, new leaderboards, removal and re-entry.
 const sample=(updatedAt,stars)=>({updatedAt,maps:[{difficulties:stars.map((value,i)=>({
   leaderboardId:i+1,stars:value,status:value==null?'UNRANKED':'RANKED'

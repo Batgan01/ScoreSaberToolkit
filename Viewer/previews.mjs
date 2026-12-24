@@ -14,8 +14,10 @@ export function preview(m,d,entry,base){
   const title=m.songName+' ['+mode+d.difficulty.replace('ExpertPlus','Expert+')+']'
   const values=[...(a==null?[]:[a]),...entry.changes.map(c=>c[1])].map(fmt).filter((v,i,list)=>!i||list[i-1]!==v)
   const trail=values.length>6?[values[0],'…',...values.slice(-4)]:values
-  const description=[change,'by '+m.songAuthorName+' · mapped by '+m.levelAuthorName,
-    trail.length>2?'Difficulty History: '+trail.join(' → '):''].filter(Boolean).join('\n')
+  const credits=[m.songAuthorName&&'by '+m.songAuthorName,
+    m.levelAuthorName&&'mapped by '+m.levelAuthorName].filter(Boolean).join('\n')
+  const history=trail.length>2?'Difficulty History\n'+trail.join(' → '):''
+  const description=[change,credits,history].filter(Boolean).join('\n\n')
   const meta={'og:type':'website','og:title':title,
     'og:description':description,'og:url':base+'leaderboard/'+id+'.html'}
   if(/^https:\/\//i.test(m.coverUrl)){
