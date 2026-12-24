@@ -109,15 +109,15 @@ function starDelta(a,b){
   return node('span',(diff>0?'+':'')+diff.toFixed(2),diff>0?'up':diff<0?'down':'')
 }
 const shareLevel=$('shareLevel')
-function selectLeaderboard(id,available){
+function selectLeaderboard(id,entry){
+  const current=databases.get('PPv3')?.byId.get(id)??databases.get('Default')?.byId.get(id)
+  const available=!!(entry&&current)
   $('scoreLink').href='https://scoresaber.com/leaderboard/'+id
   shareLevel.textContent=t('링크 복사')
   shareLevel.hidden=!available
-  const url=new URL('leaderboard/'+id+'.html',webViewer?viewerUrl:siteBase)
-  if(timelineVersion)url.searchParams.set('v',timelineVersion)
+  const url=available?new URL('leaderboard/'+id+'.html',webViewer?viewerUrl:siteBase):viewerUrl
   if(webViewer){
-    const target=available?url:viewerUrl
-    if(location.href!==target.href)history.replaceState(null,'',target)
+    if(location.href!==url.href)history.replaceState(null,'',url)
   }
   if(!available)return
   shareLevel.onclick=async()=>{
@@ -133,7 +133,7 @@ function openSharedLevel(){
   if(!match)return
   const id=Number(match[1])
   for(const realm of ['PPv3','Default']){
-    const entry=databases.get(realm)?.entries.find(({d})=>d.leaderboardId===id)
+    const entry=databases.get(realm)?.byId.get(id)
     if(entry){openSong(entry.m,entry.d);return}
   }
   $('sources').textContent=t('난이도를 찾을 수 없습니다.')
@@ -167,7 +167,7 @@ async function openSong(m,d){
     const a=entry?.default,b=entry?.changes.at(-1)?.[1]
     const row=button('',()=>{
       for(const el of levels.children) el.setAttribute('aria-pressed',el===row)
-      selectLeaderboard(id,a!=null||b!=null)
+      selectLeaderboard(id,entry)
       renderStars(data.dates,entry)
     },'songRow')
     row.append(node('span',(multiple?level.characteristic+' · ':'')+level.difficulty.replace('ExpertPlus','Expert+')),

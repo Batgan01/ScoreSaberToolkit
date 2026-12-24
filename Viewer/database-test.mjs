@@ -12,7 +12,7 @@ const example=preview({songName:'Example',songAuthorName:'Artist',levelAuthorNam
   {leaderboardId:1,difficulty:'ExpertPlus',characteristic:'Standard'},
   {default:13.24,changes:[[0,13.57],[1,13.62],[2,13.82]]},'https://viewer.test/')
 assert.equal(example.match(/property="og:description" content="([^"]*)"/)[1],
-  '▲ 13.24 ★ → 13.82 ★  (+0.58)\n\nby Artist\nmapped by Mapper\n\nDifficulty History\n13.24 → 13.57 → 13.62 → 13.82')
+  '▲ 13.24 ★ → 13.82 ★  (+0.58)\nby Artist\nmapped by Mapper\nDifficulty History\n13.24 → 13.57 → 13.62 → 13.82')
 // Unchanged values, new leaderboards, removal and re-entry.
 const sample=(updatedAt,stars)=>({updatedAt,maps:[{difficulties:stars.map((value,i)=>({
   leaderboardId:i+1,stars:value,status:value==null?'UNRANKED':'RANKED'
@@ -75,6 +75,8 @@ try{
   const id=selected.split('/').pop()
   assert.equal(new URL(shared).pathname,'/toolkit/leaderboard/'+id+'.html')
   const card=readFileSync('../docs/leaderboard/'+id+'.html','utf8')
+  assert.equal(shared,'https://viewer.test/toolkit/leaderboard/'+id+'.html')
+  assert(card.includes('/leaderboard/'+id+'.html"'))
   assert(card.includes('property="og:title"'))
   assert(card.includes('name="twitter:card" content="summary"'))
   assert(card.includes('name="theme-color"'))
@@ -140,7 +142,7 @@ try{
     assert.match(await page.innerText('#sources'),/History/)
   }
   assert.equal(requests.filter(p=>p.endsWith('.gz')).length,3+ids.length)
-  await page.goto(shared)
+  await page.goto(shared+'?v=old')
   await page.waitForSelector('#songDetail[open] #starGraph svg')
   assert.equal(page.url(),shared)
   await page.reload()

@@ -17,7 +17,7 @@ export function preview(m,d,entry,base){
   const credits=[m.songAuthorName&&'by '+m.songAuthorName,
     m.levelAuthorName&&'mapped by '+m.levelAuthorName].filter(Boolean).join('\n')
   const history=trail.length>2?'Difficulty History\n'+trail.join(' → '):''
-  const description=[change,credits,history].filter(Boolean).join('\n\n')
+  const description=[change,credits,history].filter(Boolean).join('\n')
   const meta={'og:type':'website','og:title':title,
     'og:description':description,'og:url':base+'leaderboard/'+id+'.html'}
   if(/^https:\/\//i.test(m.coverUrl)){

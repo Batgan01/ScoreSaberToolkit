@@ -74,7 +74,8 @@ function validate(db){
 }
 function install(dbs,source){
   const checked=dbs.map(validate)
-  for(const db of checked) databases.set(db.realm,{...db,source})
+  for(const db of checked) databases.set(db.realm,{...db,source,
+    byId:new Map(db.entries.map(e=>[e.d.leaderboardId,e]))})
   const modes=new Set([...databases.values()].flatMap(db=>db.entries.map(e=>e.d.characteristic)))
   const old=fields.characteristic.value
   fields.characteristic.replaceChildren(new Option(t('전체'),''),...[...modes].map(m=>new Option(m,m,m==='Standard',m==='Standard')))
