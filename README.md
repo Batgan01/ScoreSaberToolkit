@@ -1,20 +1,29 @@
 # ScoreSaber Toolkit
 
-<https://batgan01.github.io/ScoreSaberToolkit/>
+[Open ScoreSaber Toolkit](https://batgan01.github.io/ScoreSaberToolkit/)
 
-ScoreSaber Toolkit is an unofficial Beat Saber tool that runs in your browser.
+ScoreSaber Toolkit is an unofficial browser tool for tracking changes in star ratings for ranked Beat Saber maps and creating playlists by star range.
 
-- **Compare** star ratings across Default, current PPv3 and previous PPv3 versions.
-- **Playlist Generator** creates custom playlists by star range using Default or PPv3 ratings.
+I built this project for personal use. However, I plan to keep maintaining the site and updating its features.
 
-The website checks for PPv3 updates three times a day (00:15, 04:30 and 12:15 KST). Reload the page to see the latest available data.
+## Features
 
-## Optional Setup
+- **Compare difficulties** — Compare star ratings across Default, the current PPv3 release, and earlier PPv3 releases.
+- **View star history** — Open a song’s details to see when the star rating changed for each difficulty and by how much. Copy the link to share the history.
+- **Generate playlists** — Create playlists for any star range using Default or PPv3 ratings.
+- **Preview and save** — Review the songs in each range, then download a single playlist as a `.bplist` file or multiple playlists as a ZIP archive. Save frequently used settings as presets.
 
-For offline use or manual database updates, [run ScoreSaber Toolkit locally](LOCAL.md).
+## Data Updates
 
-## AI Assistance Disclaimer
+GitHub Actions collects PPv3 data daily at 00:15, 04:30, and 12:15 KST, automatically including newly ranked maps as they appear in PPv3. Refresh the page to load the latest data.
 
-AI tools were used to assist with code generation, debugging,
-and documentation. The author is responsible for the final
-implementation and maintenance of this project.
+## Offline Use
+
+1. [Download the project ZIP](https://github.com/Batgan01/ScoreSaberToolkit/archive/refs/heads/main.zip) and extract it.
+2. Open `dist/ScoreSaberToolkit.html` in your browser. Keep the `dist` folder structure intact.
+
+To update local star ratings on Windows x64, run `dist/ScoreSaberDownloader.exe` and select **[1] Update All**.
+
+## AI Disclaimer
+
+I used AI tools to help write code, debug issues, and prepare documentation. I take responsibility for the final implementation and ongoing maintenance.
