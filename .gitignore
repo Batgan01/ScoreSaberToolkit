@@ -20,3 +20,5 @@ Logs/
 !/dist/Database/Default.json
 !/dist/Database/PPv3.json
 !/dist/Database/PPv3_*.json
+
+/docs/leaderboard/*.html

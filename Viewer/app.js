@@ -206,7 +206,7 @@ function inspect(r){
   const box=show(r.meta.playlistTitle+' · '+t('{0}맵',r.songs.length))
   for(const {m,d} of r.matches){
     const div=node('div')
-    div.append(node('b',d.stars+' ★  '),m.songName+' · '+d.characteristic+' '+d.difficulty,
+    div.append(node('b',d.stars+' ★  '),songLink(m,d),' · '+d.characteristic+' '+d.difficulty,
       node('br'),node('small',m.songAuthorName+' / '+m.levelAuthorName+' · '+m.bpm+' BPM · '+m.key))
     box.append(div)
   }
@@ -377,12 +377,15 @@ function unpack(base64){
 const webViewer=!$('update')
 async function webDatabase(id,version=id){
   if(!/^(Default|PPv3(_\d{8}_\d{6}_\d{7}(_\d+)?)?)$/.test(id)) throw Error(id)
+  const db=await webJson(id,version)
+  if(db.realm!==id.split('_')[0]||version!==id&&db.updatedAt!==version) throw Error(id+' DB mismatch')
+  return db
+}
+async function webJson(id,version){
   const res=await fetch('./Data/'+id+'.json.gz?v='+encodeURIComponent(version))
   if(!res.ok) throw Error(id+' HTTP '+res.status)
   const bytes=new Uint8Array(await res.arrayBuffer())
-  const db=JSON.parse(fflate.strFromU8(bytes[0]===31?fflate.gunzipSync(bytes):bytes))
-  if(db.realm!==id.split('_')[0]||version!==id&&db.updatedAt!==version) throw Error(id+' DB mismatch')
-  return db
+  return JSON.parse(fflate.strFromU8(bytes[0]===31?fflate.gunzipSync(bytes):bytes))
 }
 const timestamp=utc=>utc.slice(0,19)+utc.slice(19).replace(/[.Z]/g,'').padEnd(7,'0')
 const versions=new Map(), pending=new Set()
@@ -470,9 +473,12 @@ async function init(){
   if(webViewer){
     const response=await fetch('./Data/manifest.json',{cache:'no-cache'})
     if(!response.ok) throw Error('manifest HTTP '+response.status)
-    const {current,history}=await response.json()
+    const {current,history,timeline}=await response.json()
+    timelineVersion=timeline
     install(await Promise.all(['Default','PPv3'].map(id=>webDatabase(id,current[id]))),'웹')
     window.viewerHistory(history)
+    openSharedLevel()
+    window.addEventListener('hashchange',openSharedLevel)
     return
   }
   $('sources').textContent=t('DB가 없습니다. Downloader를 실행하세요.')

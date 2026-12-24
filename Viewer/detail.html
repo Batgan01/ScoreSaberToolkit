@@ -1,0 +1,16 @@
+<dialog id="songDetail" aria-labelledby="songTitle">
+  <div class="flex"><small>곡 상세 정보</small><button id="songClose" autofocus>닫기</button></div>
+  <div class="songHead">
+    <div id="art">♪</div>
+    <div><h2 id="songTitle"></h2><div id="artist"></div><small id="mapper"></small>
+      <div class="tools"><a id="scoreLink" target="_blank" rel="noopener noreferrer">ScoreSaber ↗</a>
+      <a id="beatLink" target="_blank" rel="noopener noreferrer">BeatSaver ↗</a><button type="button" id="shareLevel">링크 복사</button></div>
+    </div>
+  </div>
+  <div class="songRow"><small>난이도</small><small>Default</small><small>PPv3</small><small>Δ ★</small></div>
+  <div id="songLevels"></div>
+  <div class="flex"><h3>난이도 변화</h3><small id="starTip"></small></div>
+  <div id="starGraph"></div>
+  <div class="flex"><h3>변경 이력</h3><small><span>수집 시각</span> · UTC</small></div>
+  <div id="starLog"></div>
+</dialog>

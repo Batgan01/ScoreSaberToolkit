@@ -71,10 +71,12 @@ window.viewerHistory=entries=>{
   }
   if(ids.join()===historyIds.join()) return
   historyIds=ids
+  detailSources(ids)
   options()
 }
 window.viewerSnapshot=(id,payload)=>{
-  if(!pair.includes(id))return
+  if(!webViewer) acceptLocalSnapshot(id,payload)
+  if(!pair.includes(id)||snapshots.has(id))return
   try{
     const db=validate(webViewer?payload:unpack(payload))
     if(db.realm!=='PPv3') throw Error(t('PPv3 데이터가 아닙니다.'))
@@ -86,7 +88,7 @@ function showChanges(){
   $('changeList').replaceChildren()
   if(!$('changes').open) return
   for(const [kind,{m,d}] of changes)
-    $('changeList').append(node('div',t(kind)+' · '+m.songName+' · '+m.levelAuthorName+' · '+d.characteristic+' '+d.difficulty+' · '+d.stars+' ★'))
+    $('changeList').append(changeItem(kind,m,d))
 }
 $('changes').ontoggle=showChanges
 function refresh(reset=false){
@@ -296,7 +298,8 @@ function table(){
     }
     tr.onclick=e=>{if(e.target!==check)check.click()}
     td.append(check)
-    const title=node('td',r.song)
+    const title=node('td')
+    title.append(songLink(r.m,r.d))
     title.append(node('small',r.m.songAuthorName+' · '+r.m.levelAuthorName))
     title.title=[r.song,r.m.songSubName,r.m.songAuthorName,r.m.levelAuthorName,r.m.key].filter(Boolean).join(' · ')
     const difficulty=node('td',shortName(r))
@@ -344,7 +347,6 @@ function setView(next){
   for(const b of $('views').children) b.setAttribute('aria-pressed',b.dataset.view===view)
   $('visual').hidden=view==='table'
   $('plot').hidden=view!=='plot'
-  $('heat').hidden=view!=='heat'
   charts()
 }
 for(const b of $('views').children) b.onclick=()=>setView(b.dataset.view)
@@ -357,7 +359,6 @@ function drill(label,test){
 }
 function charts(){
   if(view==='plot'){histogram();scatter()}
-  if(view==='heat') heatmap()
 }
 function histogram(){
   const bins=new Map()
@@ -381,45 +382,6 @@ function histogram(){
   }
   $('hist').replaceChildren(...bars)
 }
-function heatmap(){
-  const step=Number($('interval').value)
-  const size=1+Math.floor(filtered.reduce((n,r)=>Math.max(n,r.a,r.b),0)/step)
-  const counts=new Map()
-  let max=1
-  const index=r=>Math.floor(r.a/step)*size+Math.floor(r.b/step)
-  for(const r of filtered){
-    const i=index(r),n=(counts.get(i)||0)+1
-    counts.set(i,n)
-    max=Math.max(n,max)
-  }
-  const matrix=node('table'),head=node('thead'),top=node('tr')
-  matrix.style.minWidth=(size+1)*43+'px'
-  top.append(node('th','★'))
-  for(let j=0;j<size;j++) top.append(node('th',j*step))
-  head.append(top)
-  matrix.append(head)
-  const body=node('tbody')
-  for(let i=0;i<size;i++){
-    const tr=node('tr')
-    tr.append(node('th',i*step))
-    for(let j=0;j<size;j++){
-      const key=i*size+j, count=counts.get(key),td=node('td')
-      if(count){
-        const label=()=>'A '+rangeText(i*step,(i+1)*step)+' → B '+rangeText(j*step,(j+1)*step)
-        const b=button(count,()=>drill(label,r=>Math.floor(r.a/step)===i&&Math.floor(r.b/step)===j))
-        b.title=label()+' · '+t('{0}개',count)
-        b.setAttribute('aria-label',b.title)
-        b.style.background='rgba(137,106,246,'+(.14+.8*Math.sqrt(count/max))+')'
-        td.append(b)
-      }else td.textContent='·'
-      tr.append(td)
-    }
-    body.append(tr)
-  }
-  matrix.append(body)
-  $('matrix').replaceChildren(matrix)
-}
-$('interval').onchange=heatmap
 const canvas=$('scatter'),tip=$('tip'),brush=$('brush')
 let points=[],origin=null
 const left=58, bottom=666, side=620

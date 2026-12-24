@@ -9,7 +9,7 @@
 <details id="changes" hidden><summary id="changeCount"></summary><div id="changeList"></div></details>
 <div id="metrics"></div>
 <div class="flex wrap">
-<nav id="views"><button data-view="table" aria-pressed="true">난이도 비교</button><button data-view="plot">변화 분포</button><button data-view="heat">별점 이동</button></nav>
+<nav id="views"><button data-view="table" aria-pressed="true">난이도 비교</button><button data-view="plot">변화 분포</button></nav>
 <small>B − A · <span class="up">▲ 상승</span> / <span class="down">▼ 하락</span></small>
 </div>
 <form id="filters">
@@ -36,11 +36,6 @@
 <div id="hist"></div>
 <h2>별점 산점도 <small>점을 가리키면 곡 정보가 표시됩니다. 드래그해 영역을 조회하세요.</small></h2>
 <div id="scatterBox"><canvas id="scatter" width="720" height="720" aria-label="A와 B 별점 산점도"></canvas><div id="brush" hidden></div><output id="tip" hidden></output></div>
-</section>
-<section id="heat" hidden>
-<div class="flex wrap"><h2>A ↓ &nbsp; B →</h2><select id="interval" aria-label="히트맵 간격"><option value="1">1.00★</option><option value="0.5">0.50★</option><option value="0.25">0.25★</option></select></div>
-<small>행과 열의 숫자는 구간 시작값입니다. 진한 칸일수록 난이도가 많습니다. 칸을 클릭하면 해당 목록이 열립니다.</small>
-<div id="matrix"></div>
 </section>
 </div>
 <section id="comparison">

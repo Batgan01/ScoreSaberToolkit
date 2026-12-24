@@ -67,7 +67,7 @@ jobs:
         if: github.event_name != 'push' && steps.check.outputs.publish == 'true'
         shell: pwsh
         run: |
-          git add -- 'dist/Database/PPv3*.json' 'dist/PlaylistData/PPv3*.js' dist/PlaylistData/history.js 'docs/Data/PPv3*.json.gz' docs/Data/manifest.json
+          git add -- 'dist/Database/PPv3*.json' 'dist/PlaylistData/PPv3*.js' dist/PlaylistData/history.js 'docs/Data/PPv3*.json.gz' docs/Data/History.json.gz docs/Data/manifest.json
           if ($LASTEXITCODE -ne 0) { throw 'Staging failed' }
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
