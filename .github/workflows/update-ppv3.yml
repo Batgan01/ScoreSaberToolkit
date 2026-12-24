@@ -5,8 +5,9 @@ on:
     paths-ignore:
       - '**/*.md'
   schedule:
-    # 00:15 and 12:15 KST
+    # 00:15, 04:30 and 12:15 KST
     - cron: '15 3,15 * * *'
+    - cron: '30 19 * * *'
   workflow_dispatch:
 
 permissions:
@@ -51,6 +52,7 @@ jobs:
             if ($LASTEXITCODE -ne 1) { throw 'PPv3 comparison failed' }
           }
           'publish=true' >> $env:GITHUB_OUTPUT
+          exit 0
       - uses: actions/setup-node@v4
         if: steps.check.outputs.publish == 'true'
         with:
