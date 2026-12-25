@@ -4,12 +4,12 @@ const form=$('filters'), f=form.elements, pageSize=100
 let data=[], filtered=[], page=0, sort='delta', desc=true, view='table', region=null
 const excluded=new Set()
 const bounds=[
- ['a','A ★'],['b','B ★'],['delta','변화량 ★'],['abs','절대 변화량 ★'],
+ ['a','A ★'],['b','B ★'],['delta','변화량 ★'],
  ['bpm','BPM'],['plays','플레이 수'],['date','랭크 등록일']
 ]
 const columns=[
- ['song','곡명'],['difficulty','난이도'],['a','A'],['b','B'],['delta','Δ ★'],
- ['abs','|Δ|'],['bpm','BPM'],['plays','플레이 수'],['date','등록일']
+ ['song','곡명'],['difficulty','난이도'],['a','A'],['b','B'],['delta','Δ'],
+ ['bpm','BPM'],['plays','플레이 수'],['date','등록일']
 ]
 const signed=(v,n=2)=>v==null?'—':(v>0?'+':'')+v.toFixed(n)
 const color=v=>v>0?'up':v<0?'down':''
@@ -117,8 +117,8 @@ function refresh(reset=false){
     const prior=old.get(id)
     if(!prior) continue
     const a=prior.d.stars,b=d.stars,delta=round(b-a)
-    data.push({m,d,id,text,a,b,delta,abs:Math.abs(delta),bpm:m.bpm,plays:d.plays,
-      date:d.rankedAt&&!d.rankedAt.startsWith('1970-')?d.rankedAt.slice(0,10):null,
+    data.push({m,d,id,text,a,b,delta,bpm:m.bpm,plays:d.plays,
+      date:rankedTime(d).slice(0,10),
       song:m.songName,difficulty:names.indexOf(d.difficulty)})
   }
   changes=[]
@@ -171,14 +171,23 @@ const mapper=node('input')
 mapper.name='mapper'
 mapper.placeholder='매퍼 검색'
 mapper.setAttribute('aria-label','매퍼 검색')
-$('levels').append(mapper)
+const mapperField=node('label')
+mapperField.append(node('span','매퍼'),mapper)
+$('limits').append(mapperField)
+const collapsedKey='scoresaber-viewer.filtersCollapsed'
+function setCollapsed(collapsed){
+  $('extra').hidden=collapsed
+  $('more').setAttribute('aria-expanded',!collapsed)
+}
+try{setCollapsed(localStorage.getItem(collapsedKey)!=='false')}catch{}
 $('more').onclick=()=>{
-  $('extra').hidden=!$('extra').hidden
-  $('more').setAttribute('aria-expanded',!$('extra').hidden)
+  setCollapsed(!$('extra').hidden)
+  try{localStorage.setItem(collapsedKey,$('extra').hidden)}catch{}
 }
 function orderBy(key,reverse=false){
   desc=reverse?!desc:key!=='song'
   sort=key
+  if(resultLimit()) return apply()
   page=0
   sortRows()
   table()
@@ -187,7 +196,7 @@ for(const [key,title] of columns){
   const th=node('th')
   th.append(button(title,()=>orderBy(key,key===sort)))
   $('columns').append(th)
-  $('order').add(new Option(key==='abs'?'절대 변화량':key==='delta'?'별점 변화량':title,key))
+  $('order').add(new Option(key==='delta'?'별점 변화량':(key==='a'||key==='b')?title+' ★':title,key))
 }
 $('order').onchange=()=>orderBy($('order').value)
 $('reverse').onclick=()=>orderBy(sort,true)
@@ -198,15 +207,28 @@ function sortRows(){
     return (x==null||y==null?Number(x==null)-Number(y==null):desc?-diff:diff)||l.id-r.id
   })
 }
-function quickFilter(r,q){
-  switch(q){
-    case '':return true
-    case 'buff':return r.delta>0
-    case 'nerf':return r.delta<0
-    case 'major':return r.abs>=2
-    case 'stable':return r.abs<=0.1
-    default:return r.a<Number(q)&&r.b>=Number(q)
+function resultLimit(){
+  return f.resultLimit.validity.valid?f.resultLimit.valueAsNumber:NaN
+}
+function applyPreset(preset){
+  if(!preset) return
+  f.quick.value=''
+  setCollapsed(false)
+  if(preset==='preReweight'||preset==='postReweight'){
+    const post=preset==='postReweight'
+    f.dateMin.value=post?'2023-05-21':''
+    f.dateMax.value=post?'':'2023-05-20'
+    return
   }
+  for(const key of ['a','b','delta']){
+    f[key+'Min'].value=f[key+'Max'].value=''
+  }
+  region=null
+  sort='delta'
+  desc=preset==='buff'
+  const bound=desc?'deltaMin':'deltaMax'
+  f[bound].value=desc?'0.01':'-0.01'
+  f.resultLimit.value='100'
 }
 function apply(reset=true){
   if(reset){page=0;excluded.clear()}
@@ -218,25 +240,27 @@ function apply(reset=true){
     if(values.some(Boolean)){
       const [min,max]=values.map(v=>key==='date'||!v?v:Number(v))
       limits.push(r=>r[key]!=null&&(min===''||r[key]>=min)&&(max===''||r[key]<=max))
-      chips.push(button(t(title)+' '+values.join(' ~ ')+' ×',()=>{f[key+'Min'].value=f[key+'Max'].value='';apply()}))
+      const label=[min!==''?'≥ '+min:'',max!==''?'≤ '+max:''].filter(Boolean).join(' · ')
+      chips.push(button(t(title)+' '+label+' ×',()=>{
+        f[key+'Min'].value=f[key+'Max'].value=''
+        apply()
+      }))
     }
   }
   if(author) chips.push(button(t('매퍼')+' '+author+' ×',()=>{f.mapper.value='';apply()}))
   if(levels.size!==names.length) chips.push(button([...levels].join(', ')+' ×',()=>{for(const c of f.level)c.checked=true;apply()}))
   if(region) chips.push(button(region.label()+' ×',()=>{region=null;apply()}))
+  $('filterCount').textContent=chips.length||''
+  const limit=resultLimit()
+  if(limit) chips.push(button(t('상위 {0}개',number(limit))+' ×',()=>{f.resultLimit.value='';apply()}))
   $('activeFilters').replaceChildren(...chips)
-  const preset=f.quick.value
   filtered=data.filter(r=>levels.has(r.d.difficulty)&&r.text.includes(q)&&r.m.levelAuthorName.toLowerCase().includes(author)&&
-    (!f.direction.value||Math.sign(r.delta)===Number(f.direction.value))&&limits.every(test=>test(r))&&quickFilter(r,preset))
-  if(preset==='buff'||preset==='nerf'){
-    filtered.sort((l,r)=>r.abs-l.abs||l.id-r.id)
-    filtered=filtered.slice(0,100)
-  }
-  if(region) filtered=filtered.filter(region.test)
+    limits.every(test=>test(r))&&(!region||region.test(r)))
   sortRows()
+  if(limit) filtered=filtered.slice(0,limit)
   const n=filtered.length,up=filtered.filter(r=>r.delta>0).length,down=filtered.filter(r=>r.delta<0).length
   const avg=n?round(filtered.reduce((s,r)=>s+r.delta,0)/n):null
-  const metrics=[['비교 난이도',number(n)],['상승',number(up),'up'],['하락',number(down),'down'],['변화 없음',number(n-up-down)],['평균 변화',n?signed(avg,3)+' ★':'—',color(avg)],['평균 절대 변화',n?(filtered.reduce((s,r)=>s+r.abs,0)/n).toFixed(3)+' ★':'—']]
+  const metrics=[['비교 난이도',number(n)],['상승',number(up),'up'],['하락',number(down),'down'],['변화 없음',number(n-up-down)],['평균 변화량',n?signed(avg,3)+' ★':'—',color(avg)]]
   $('metrics').replaceChildren(...metrics.map(([key,value,cls])=>{
     const el=node('div')
     el.append(node('small',t(key)),node('b',value,cls))
@@ -247,17 +271,10 @@ function apply(reset=true){
 }
 form.onsubmit=e=>e.preventDefault()
 form.oninput=e=>{
-  if(e.target===f.quick){
-    const q=f.quick.value
-    region=null
-    if(q==='buff'||q==='nerf'){
-      sort='delta'
-      desc=q==='buff'
-      f.direction.value=''
-    }else{sort='delta';desc=true}
-  }
+  if(e.target===f.quick) applyPreset(f.quick.value)
   apply()
 }
+$('resultLimit').oninput=()=>apply()
 $('clearFilters').onclick=()=>{form.reset();region=null;sort='delta';desc=true;apply()}
 function selection(){
   let n=0
@@ -267,6 +284,8 @@ function selection(){
   $('selectResults').disabled=!filtered.length
   $('selectResults').checked=!!n&&n===filtered.length
   $('selectResults').indeterminate=n>0&&n<filtered.length
+  $('csvToggle').disabled=!n
+  if(!n) showCsv(false)
   $('topCsv').disabled=$('csv').disabled=$('bplist').disabled=!n
 }
 $('selectResults').onchange=()=>{
@@ -305,8 +324,8 @@ function table(){
     const difficulty=node('td',shortName(r))
     difficulty.title=r.d.characteristic
     tr.append(td,title,difficulty,node('td',r.a.toFixed(2)),node('td',r.b.toFixed(2)),
-      node('td',signed(r.delta),color(r.delta)),node('td',r.abs.toFixed(2)),
-      node('td',r.bpm),node('td',r.plays==null?'—':number(r.plays)),node('td',r.date||'—'))
+      node('td',signed(r.delta),color(r.delta)),
+      node('td',r.bpm),node('td',r.plays==null?'—':number(r.plays)),node('td',r.date||'Null'))
     fragment.append(tr)
   }
   $('results').replaceChildren(fragment)
@@ -324,18 +343,33 @@ function exportResults(csv,limit){
   const title=$('compareTitle').value.trim()||$('compareTitle').placeholder
   const file=title.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,140)
   if(csv){
+    showCsv(false)
     const escape=value=>{
       const s=typeof value==='string'&&/^\s*[=+\-@]/.test(value)?"'"+value:String(value??'')
       return '"'+s.replaceAll('"','""')+'"'
     }
-    const header=['LeaderboardId','Key','Hash','Song','Artist','Mapper','Mode','Difficulty',...pair,'Delta','AbsoluteDelta','BPM','Plays','RankedAt']
-    const lines=rows.map(r=>[r.id,r.m.key,r.m.hash,r.song,r.m.songAuthorName,r.m.levelAuthorName,r.d.characteristic,r.d.difficulty,r.a,r.b,r.delta,r.abs,r.bpm,r.plays,r.date?r.d.rankedAt:null])
+    const header=['LeaderboardId','Key','Hash','Song','Artist','Mapper','Mode','Difficulty',...pair,'Delta','BPM','Plays','RankedAt']
+    const lines=rows.map(r=>[r.id,r.m.key,r.m.hash,r.song,r.m.songAuthorName,r.m.levelAuthorName,r.d.characteristic,r.d.difficulty,r.a,r.b,r.delta,r.bpm,r.plays,r.date?r.d.rankedAt:null])
     download((limit?pair.join('_vs_')+'_Top'+rows.length:file)+'.csv','\uFEFF'+[header,...lines].map(row=>row.map(escape).join(',')).join('\r\n'))
   }else{
     download(file+'.bplist',JSON.stringify({playlistTitle:title,playlistAuthor:fields.author.value,
       playlistDescription:pair.map(label).join(' → ')+' · '+rows.length+' difficulties',image:'',songs:group(rows)}))
   }
 }
+function showCsv(open){
+  $('csvPanel').hidden=!open
+  $('csvToggle').setAttribute('aria-expanded',open)
+}
+$('csvToggle').onclick=()=>showCsv($('csvPanel').hidden)
+for(const event of ['click','focusin']) document.addEventListener(event,e=>{
+  if(!$('csvPanel').hidden&&!$('exports').contains(e.target)) showCsv(false)
+})
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('csvPanel').hidden){
+    showCsv(false)
+    $('csvToggle').focus()
+  }
+})
 $('topCsv').onclick=()=>{
   if($('topN').reportValidity()) exportResults(true,$('topN').valueAsNumber)
 }
@@ -447,7 +481,7 @@ canvas.onpointermove=e=>{
   }
   tip.hidden=!closest
   if(closest){
-    tip.textContent=closest.song+' · '+shortName(closest)+'\n'+closest.a+' → '+closest.b+' ★ ('+signed(closest.delta)+')'
+    tip.textContent=closest.song+' · '+shortName(closest)+'\nA '+closest.a+' → B '+closest.b+' ★ ('+signed(closest.delta)+')'
     tip.style.left=Math.max(0,Math.min(canvas.clientWidth-tip.offsetWidth,x/720*canvas.clientWidth+10))+'px'
     tip.style.top=Math.max(0,y/720*canvas.clientHeight-tip.offsetHeight-10)+'px'
   }

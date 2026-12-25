@@ -57,23 +57,28 @@ header>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #compare{max-width:1580px;margin:auto;padding:22px 4% 0;--rose:#ff92a9;font-variant-numeric:tabular-nums}
 #compare .up{color:var(--mint)}#compare .down{color:var(--rose)}
 .wrap,.tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-#metrics{display:grid;grid-template-columns:repeat(6,1fr);margin:14px 0;gap:10px}
+#metrics{display:grid;grid-template-columns:repeat(5,1fr);margin:14px 0;gap:10px}
 #metrics div,#visual,#comparison,#filters{background:#191b26;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 #metrics b{font-size:22px;display:block}
 #filters,#visual,#comparison{margin:10px 0}
 #compare input:not([type=checkbox]),#compare select{width:auto;max-width:100%;margin:0}
 #filters #searchCompare,#compare #compareTitle{flex:1;min-width:150px}
-#limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}
+#limits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
 #limits label{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #limits span{grid-column:1/3}
-#limits input{min-width:0;font-size:12px;padding:7px}
+#limits input{height:36px;min-width:0;font-size:12px;padding:7px}
 #levels{gap:12px;margin-bottom:8px}
 #activeFilters button{font-size:12px;color:var(--purple)}
 #grid{overflow:auto;margin:12px 0;max-height:56vh;scrollbar-color:#515875 #171722}
 #compare table{width:100%;border-spacing:0;text-align:right;font-size:13px;white-space:nowrap}
 #compare thead{position:sticky;top:0;z-index:2;background:#242736}
-#columns button{font-size:12px;padding:9px 5px}
+#columns button{font-size:12px;padding:9px 0 9px 10px}
+#columns th:nth-child(2) button{padding:9px 10px 9px 0}
 #compare td,#compare th{padding:6px;border-bottom:1px solid var(--line)}
+#compare tr>:nth-child(n+4):nth-child(-n+6){width:clamp(88px,8vw,112px);min-width:88px;padding-inline:10px}
+#compare tr>:nth-child(4){box-shadow:inset 1px 0 #ffffff14}
+#compare tr>:nth-child(6){box-shadow:inset -1px 0 #ffffff14}
+#columns th:nth-child(n+4):nth-child(-n+6) button{padding-left:0}
 #results tr:hover{background:#27293b}
 #results tr:has(:checked){background:#202d35}
 #results tr{cursor:pointer}#results td:nth-child(2),#columns th:nth-child(2){text-align:left}
@@ -91,13 +96,59 @@ header>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #brush,#tip{position:absolute;pointer-events:none}
 #brush{border:1px solid white;background:#b7a0ff33}
 #tip{padding:8px;background:#0d0f19ee;border:1px solid #777;border-radius:8px;max-width:230px;font-size:12px;white-space:pre-line;overflow-wrap:anywhere}
-@media(max-width:760px){#generator{height:auto}#metrics{grid-template-columns:repeat(3,1fr)}#metrics div{padding:8px}#metrics b{font-size:16px}#compare{padding:12px}#views button{padding:7px}#compare #compareTitle{min-width:120px}#exportBar{position:static}}
+@media(max-width:760px){#generator{height:auto}#metrics{grid-template-columns:repeat(6,1fr)}#metrics div{grid-column:span 2}#metrics div:nth-last-child(-n+2){grid-column:span 3}#metrics div{padding:8px}#metrics b{font-size:16px}#compare{padding:12px}#views button{padding:7px}#compare #compareTitle{min-width:120px}#exportBar{position:static}}
 
 #versions{margin:12px 0}
 #versions select{max-width:75vw}
-#compare #topN{width:90px}
+#compare #topN{width:76px}
 #changes summary{cursor:pointer}
 #changeList{max-height:220px;overflow:auto;line-height:1.8}
+
+#compare #searchCompare{width:100%}
+#filterHead select{width:120px}
+#filterHead{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+#more{display:inline-flex;align-items:center;gap:8px;margin-right:auto;padding:8px 13px;background:#252838;border:1px solid #51566b;color:#e3e6f3}
+#more::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 2px 3px 3px}
+#more[aria-expanded=true]{background:#79efce16;border-color:#79efce70;color:var(--mint)}
+#more[aria-expanded=true]::after{transform:rotate(225deg);margin-block:3px 0}
+#more:hover,#more:focus-visible{background:#79efce26;border-color:var(--mint);color:var(--mint)}
+#filterCount{display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:12px;background:var(--mint);color:#102823;font-size:12px;line-height:1}
+#filterCount:empty{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #more{transition:background-color .15s,border-color .15s,color .15s}
+ #more::after{transition:transform .18s}
+}
+@media(max-width:480px){#more{gap:5px}#filterHead #more{padding-inline:9px}#filterHead select{max-width:100%}}
+#compare #resultLimit{width:95px}
+#versions label{display:grid;gap:4px;font-weight:bold}
+#versions button{align-self:end}
+@media(min-width:1050px){
+ #extra{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+ #limits{display:contents}
+ #extra #limits label:last-child{grid-column:1}
+ #levels{grid-column:2/-1;margin-bottom:0;padding-top:24px}
+ #extra small{grid-column:1/-1}
+}
+#limits label:last-child{grid-column:1/-1}
+#limits label:last-child input{grid-column:1/-1;min-width:0}
+@media(max-width:900px){#limits label:nth-last-child(2){grid-column:span 2}}
+@media(max-width:580px){
+ #limits label:nth-last-child(2){grid-column:auto}
+ #filterHead{gap:4px}
+ #filterHead :is(select,button){font-size:12px;padding-inline:5px}
+}
+#exports{position:relative;margin-left:auto}
+#csvToggle{font-size:18px;padding:5px 12px}
+#csvPanel{position:absolute;width:max-content;bottom:calc(100% + 8px);right:0;display:grid;grid-template-columns:auto 1fr;gap:10px;padding:14px;background:#202331;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 32px #0008;z-index:5}
+#csvPanel b,#csv{grid-column:1/-1}
+@media(max-width:900px){#limits{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){
+ #limits{grid-template-columns:minmax(0,1fr)}
+ #limits label:last-child{grid-column:auto}
+ #filters #searchCompare,#compare #compareTitle{flex-basis:100%}
+ #chosen{width:100%}
+ #bplist{flex:1}
+}
 .songLink{background:none;border:0;padding:0;color:inherit;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom;text-align:left}
 .songLink:hover:not(:disabled),#songDetail a{color:var(--mint);text-decoration:underline;text-underline-offset:3px;background:none}
 #songDetail{width:min(620px,96%);max-height:92dvh;overscroll-behavior:contain;font-variant-numeric:tabular-nums;scrollbar-width:thin}
@@ -183,32 +234,37 @@ body:has(#songDetail[open]){overflow:hidden}
 <section id="compare">
 <div class="flex wrap"><h1>Compare</h1><small id="sources"></small></div>
 <div class="tools" id="versions">
-<label>기준 A <select id="sourceA"></select></label>
+<label>A <select id="sourceA"></select></label>
 <button id="swap" title="기준과 비교 버전 바꾸기">⇄</button>
-<label>비교 B <select id="sourceB"></select></label>
+<label>B <select id="sourceB"></select></label>
 <button id="baseline">Default → Current</button><button id="previous" disabled>Previous → Current</button>
 </div>
 <details id="changes" hidden><summary id="changeCount"></summary><div id="changeList"></div></details>
 <div id="metrics"></div>
 <div class="flex wrap">
 <nav id="views"><button data-view="table" aria-pressed="true">난이도 비교</button><button data-view="plot">변화 분포</button></nav>
-<small>B − A · <span class="up">▲ 상승</span> / <span class="down">▼ 하락</span></small>
+<small>Δ = B − A · <span class="up">▲ 상승</span> / <span class="down">▼ 하락</span></small>
 </div>
 <form id="filters">
-<div class="tools">
 <input id="searchCompare" type="search" name="q" placeholder="곡명, 아티스트, 매퍼, 키" aria-label="비교 검색">
-<select name="direction" aria-label="변화 방향"><option value="">모든 변화</option><option value="1">상승</option><option value="-1">하락</option><option value="0">변화 없음</option></select>
-<select name="quick" aria-label="빠른 필터">
-<option value="">빠른 필터</option><option value="buff">상승 TOP 100</option><option value="nerf">하락 TOP 100</option>
-<option value="major">큰 변화 · 2★ 이상</option><option value="stable">안정 · 0.1★ 이하</option>
-<option value="10">신규 10★ 진입</option><option value="11">신규 11★ 진입</option><option value="12">신규 12★ 진입</option><option value="13">신규 13★ 진입</option>
+<div class="tools" id="filterHead">
+<button type="button" id="more" aria-controls="extra" aria-expanded="false">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+<path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/>
+<circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>
+</svg>
+<span>상세 필터</span><span id="filterCount"></span></button>
+<select name="quick" aria-label="프리셋">
+<option value="">프리셋</option>
+<option value="buff">상승 TOP 100</option><option value="nerf">하락 TOP 100</option>
+<option value="preReweight">Pre-Reweight (May 2023)</option>
+<option value="postReweight">Post-Reweight (May 2023)</option>
 </select>
-<button type="button" id="more" aria-expanded="false">상세 필터</button>
 <button type="button" id="clearFilters">초기화</button>
 </div>
 <div id="extra" hidden>
-<div id="limits"></div><div id="levels" class="tools"></div>
-<small>양 끝값 포함 · 플레이 수와 랭크 등록일은 B 기준 (UTC) · 누락된 날짜와 1970년 기록은 미상으로 처리합니다.</small>
+<div id="limits"></div><div id="levels" class="tools"><b>난이도</b></div>
+<small>플레이 수와 랭크 등록일은 B 기준 (UTC) · 누락된 날짜와 1970년 기록은 Null로 표시하고 가장 오래된 날짜로 간주합니다.</small>
 </div>
 </form>
 <div class="tools" id="activeFilters"></div>
@@ -222,12 +278,22 @@ body:has(#songDetail[open]){overflow:hidden}
 </div>
 <section id="comparison">
 <div class="flex wrap">
-<div class="tools"><select id="order" aria-label="비교 정렬"></select><button id="reverse" title="정렬 방향 전환"></button></div>
+<div class="tools"><select id="order" aria-label="비교 정렬"></select><button id="reverse" title="정렬 방향 전환"></button>
+<label>결과 개수 <input id="resultLimit" type="number" form="filters" name="resultLimit" min="1" step="1" placeholder="전체"></label></div>
 </div>
 <div id="grid"><table><thead><tr id="columns"><th><input type="checkbox" id="selectResults" aria-label="검색 결과 전체 선택"></th></tr></thead><tbody id="results"></tbody></table></div>
 <div class="flex wrap" id="pager"><small id="pageInfo"></small><div class="tools"><button id="prev">이전</button><span id="pageNo"></span><button id="next">다음</button></div></div>
 </section>
-<div class="tools" id="exportBar"><b id="chosen"></b><input id="compareTitle" aria-label="플레이리스트 제목" placeholder="자동 제목"><button id="csv">선택 전체 CSV</button><input type="number" id="topN" min="1" required value="100" aria-label="CSV 추출 개수"><button id="topCsv">상위 N개 CSV 저장</button><button id="bplist">.bplist 저장</button></div>
+<div class="tools" id="exportBar"><b id="chosen"></b><input id="compareTitle" aria-label="플레이리스트 제목" placeholder="자동 제목">
+<button id="bplist" title=".bplist">플레이리스트 저장</button>
+<div id="exports">
+<button id="csvToggle" aria-label="CSV 내보내기" title="CSV 내보내기" aria-controls="csvPanel" aria-expanded="false">⋯</button>
+<div id="csvPanel" hidden>
+<b>CSV 내보내기</b>
+<button id="csv">선택 전체 CSV</button><input type="number" id="topN" min="1" required value="100" aria-label="CSV 추출 개수"><button id="topCsv">상위 N개 CSV 저장</button>
+</div>
+</div>
+</div>
 </section>
 <dialog id="songDetail" aria-labelledby="songTitle">
   <div class="flex"><small>곡 상세 정보</small><button id="songClose" autofocus>닫기</button></div>
@@ -266,6 +332,8 @@ body:has(#songDetail[open]){overflow:hidden}
   "Downloader로 Default 및 PPv3 갱신": "Update Default and PPv3 with Downloader",
   "↻ DB 갱신": "↻ Update DB",
   "플레이리스트 설정": "Playlist settings",
+  "결과 개수": "Result limit",
+  "상위 {0}개": "Top {0}",
   "프리셋": "Presets",
   "단일": "Single",
   "구간 분할": "Intervals",
@@ -308,27 +376,21 @@ body:has(#songDetail[open]){overflow:hidden}
   "구간을 클릭하면 수록곡을 확인할 수 있습니다.": "Click a range to see its songs.",
   "준비 중": "Loading…",
   "닫기": "Close",
-  "기준 A": "Base A",
   "기준과 비교 버전 바꾸기": "Swap versions",
-  "비교 B": "Target B",
   "난이도 비교": "Compare difficulties",
   "변화 분포": "Distribution",
   "▲ 상승": "▲ Buffed",
   "▼ 하락": "▼ Nerfed",
   "곡명, 아티스트, 매퍼, 키": "Song, artist, mapper, key",
   "비교 검색": "Search comparison",
-  "변화 방향": "Change direction",
-  "모든 변화": "All changes",
   "상승": "Buffed",
   "하락": "Nerfed",
   "변화 없음": "Unchanged",
-  "빠른 필터": "Quick filter",
+  "CSV 내보내기": "Export CSV",
   "상승 TOP 100": "Top 100 buffs",
   "하락 TOP 100": "Top 100 nerfs",
-  "큰 변화 · 2★ 이상": "Large changes · ≥ 2★",
-  "안정 · 0.1★ 이하": "Stable · ≤ 0.1★",
   "초기화": "Reset",
-  "양 끝값 포함 · 플레이 수와 랭크 등록일은 B 기준 (UTC) · 누락된 날짜와 1970년 기록은 미상으로 처리합니다.": "Both bounds are inclusive. Plays and ranked dates (UTC) come from B. Missing dates and dates in 1970 are treated as unknown.",
+  "플레이 수와 랭크 등록일은 B 기준 (UTC) · 누락된 날짜와 1970년 기록은 Null로 표시하고 가장 오래된 날짜로 간주합니다.": "Plays and ranked dates (UTC) come from B. Missing dates and dates in 1970 are shown as Null and treated as the oldest dates.",
   "별점 변화량": "Star change",
   "0.25★ 간격 · 막대를 클릭해 구간 조회": "0.25★ intervals · Click a bar to filter",
   "별점 산점도": "Star scatter plot",
@@ -344,9 +406,8 @@ body:has(#songDetail[open]){overflow:hidden}
   "선택 전체 CSV": "Export selected CSV",
   "CSV 추출 개수": "CSV row count",
   "상위 N개 CSV 저장": "Export top N CSV",
-  ".bplist 저장": "Save .bplist",
+  "플레이리스트 저장": "Save Playlist",
   "변화량 ★": "Change ★",
-  "절대 변화량 ★": "Absolute change ★",
   "플레이 수": "Plays",
   "랭크 등록일": "Ranked date",
   "곡명": "Song",
@@ -354,10 +415,8 @@ body:has(#songDetail[open]){overflow:hidden}
   "최소": "Min",
   "최대": "Max",
   "매퍼 검색": "Search mapper",
-  "절대 변화량": "Absolute change",
   "비교 난이도": "Compared difficulties",
-  "평균 변화": "Average change",
-  "평균 절대 변화": "Average absolute change",
+  "평균 변화량": "Average change",
   "↓ 내림차순": "↓ Descending",
   "↑ 오름차순": "↑ Ascending",
   "조건에 맞는 난이도가 없습니다.": "No matching difficulties.",
@@ -403,7 +462,7 @@ body:has(#songDetail[open]){overflow:hidden}
   "갱신 중…": "Updating…",
   "공통": "Shared",
   "난이도 보기": "View difficulties",
-  "↓  .bplist 저장": "↓ Save .bplist",
+  "↓  플레이리스트 저장": "↓ Save Playlist",
   "↓  {0}개 ZIP 저장": "↓ Save ZIP ({0})",
   "{0}맵": "{0} maps",
   "{0} 맵": "{0} maps",
@@ -415,10 +474,6 @@ body:has(#songDetail[open]){overflow:hidden}
   "{0} 이상 {1} 미만": "[{0}, {1})",
   "이하": "inclusive",
   "미만": "exclusive",
-  "신규 10★ 진입": "New to 10★+",
-  "신규 11★ 진입": "New to 11★+",
-  "신규 12★ 진입": "New to 12★+",
-  "신규 13★ 진입": "New to 13★+",
   "DB 갱신 및 Pages 빌드 완료": "Database updated. Pages built.",
   "DB 저장 완료 · 빌드 실패 · downloader.log를 확인하세요.": "Database saved. Build failed. Check downloader.log.",
   "DB가 없습니다. Downloader를 실행하세요.": "No database available. Run Downloader.",
@@ -606,6 +661,10 @@ function intervals(s){
   }
   return out
 }
+// An empty key sorts legacy records before every ISO timestamp.
+function rankedTime(d){
+  return d.rankedAt&&!d.rankedAt.startsWith('1970-')?d.rankedAt:''
+}
 function filterEntries(db,s){
   const diffs=new FormData(form).getAll('diff')
   const exclude=s.exclude.toLowerCase().split(',').map(x=>x.trim()).filter(Boolean)
@@ -615,13 +674,13 @@ function filterEntries(db,s){
     diffs.includes(d.difficulty)&&(!s.characteristic||s.characteristic===d.characteristic)&&
     text.includes(s.query.trim().toLowerCase())&&m.levelAuthorName.toLowerCase().includes(s.mapper.trim().toLowerCase())&&
     !exclude.some(k=>text.includes(k))&&match(m.bpm,'bpm')&&match(d.plays,'plays')&&
-    (!s.dateMin||d.rankedAt?.slice(0,10)>=s.dateMin)&&(!s.dateMax||d.rankedAt?.slice(0,10)<=s.dateMax))
+    (!s.dateMin||rankedTime(d).slice(0,10)>=s.dateMin)&&(!s.dateMax||rankedTime(d).slice(0,10)<=s.dateMax))
   const byStars=direction=>(a,b)=>
     direction*(a.d.stars-b.d.stars)||a.d.leaderboardId-b.d.leaderboardId
   return results.sort({
     high:byStars(-1),low:byStars(1),
     plays:(a,b)=>(b.d.plays??-1)-(a.d.plays??-1),bpm:(a,b)=>b.m.bpm-a.m.bpm,
-    date:(a,b)=>(b.d.rankedAt||'').localeCompare(a.d.rankedAt||''),title:(a,b)=>a.m.songName.localeCompare(b.m.songName)
+    date:(a,b)=>rankedTime(b.d).localeCompare(rankedTime(a.d)),title:(a,b)=>a.m.songName.localeCompare(b.m.songName)
   }[s.sort])
 }
 function group(entries){
@@ -666,7 +725,7 @@ function summary(){
   $('all').indeterminate=chosen.length>0&&chosen.length<count
   $('all').disabled=!count
   $('save').disabled=!chosen.length||busy
-  $('save').textContent=fields.mode.value==='single'?t('↓  .bplist 저장'):t('↓  {0}개 ZIP 저장',chosen.length)
+  $('save').textContent=fields.mode.value==='single'?t('↓  플레이리스트 저장'):t('↓  {0}개 ZIP 저장',chosen.length)
 }
 function show(title){
   $('heading').textContent=title
@@ -1284,12 +1343,12 @@ const form=$('filters'), f=form.elements, pageSize=100
 let data=[], filtered=[], page=0, sort='delta', desc=true, view='table', region=null
 const excluded=new Set()
 const bounds=[
- ['a','A ★'],['b','B ★'],['delta','변화량 ★'],['abs','절대 변화량 ★'],
+ ['a','A ★'],['b','B ★'],['delta','변화량 ★'],
  ['bpm','BPM'],['plays','플레이 수'],['date','랭크 등록일']
 ]
 const columns=[
- ['song','곡명'],['difficulty','난이도'],['a','A'],['b','B'],['delta','Δ ★'],
- ['abs','|Δ|'],['bpm','BPM'],['plays','플레이 수'],['date','등록일']
+ ['song','곡명'],['difficulty','난이도'],['a','A'],['b','B'],['delta','Δ'],
+ ['bpm','BPM'],['plays','플레이 수'],['date','등록일']
 ]
 const signed=(v,n=2)=>v==null?'—':(v>0?'+':'')+v.toFixed(n)
 const color=v=>v>0?'up':v<0?'down':''
@@ -1397,8 +1456,8 @@ function refresh(reset=false){
     const prior=old.get(id)
     if(!prior) continue
     const a=prior.d.stars,b=d.stars,delta=round(b-a)
-    data.push({m,d,id,text,a,b,delta,abs:Math.abs(delta),bpm:m.bpm,plays:d.plays,
-      date:d.rankedAt&&!d.rankedAt.startsWith('1970-')?d.rankedAt.slice(0,10):null,
+    data.push({m,d,id,text,a,b,delta,bpm:m.bpm,plays:d.plays,
+      date:rankedTime(d).slice(0,10),
       song:m.songName,difficulty:names.indexOf(d.difficulty)})
   }
   changes=[]
@@ -1451,14 +1510,23 @@ const mapper=node('input')
 mapper.name='mapper'
 mapper.placeholder='매퍼 검색'
 mapper.setAttribute('aria-label','매퍼 검색')
-$('levels').append(mapper)
+const mapperField=node('label')
+mapperField.append(node('span','매퍼'),mapper)
+$('limits').append(mapperField)
+const collapsedKey='scoresaber-viewer.filtersCollapsed'
+function setCollapsed(collapsed){
+  $('extra').hidden=collapsed
+  $('more').setAttribute('aria-expanded',!collapsed)
+}
+try{setCollapsed(localStorage.getItem(collapsedKey)!=='false')}catch{}
 $('more').onclick=()=>{
-  $('extra').hidden=!$('extra').hidden
-  $('more').setAttribute('aria-expanded',!$('extra').hidden)
+  setCollapsed(!$('extra').hidden)
+  try{localStorage.setItem(collapsedKey,$('extra').hidden)}catch{}
 }
 function orderBy(key,reverse=false){
   desc=reverse?!desc:key!=='song'
   sort=key
+  if(resultLimit()) return apply()
   page=0
   sortRows()
   table()
@@ -1467,7 +1535,7 @@ for(const [key,title] of columns){
   const th=node('th')
   th.append(button(title,()=>orderBy(key,key===sort)))
   $('columns').append(th)
-  $('order').add(new Option(key==='abs'?'절대 변화량':key==='delta'?'별점 변화량':title,key))
+  $('order').add(new Option(key==='delta'?'별점 변화량':(key==='a'||key==='b')?title+' ★':title,key))
 }
 $('order').onchange=()=>orderBy($('order').value)
 $('reverse').onclick=()=>orderBy(sort,true)
@@ -1478,15 +1546,28 @@ function sortRows(){
     return (x==null||y==null?Number(x==null)-Number(y==null):desc?-diff:diff)||l.id-r.id
   })
 }
-function quickFilter(r,q){
-  switch(q){
-    case '':return true
-    case 'buff':return r.delta>0
-    case 'nerf':return r.delta<0
-    case 'major':return r.abs>=2
-    case 'stable':return r.abs<=0.1
-    default:return r.a<Number(q)&&r.b>=Number(q)
+function resultLimit(){
+  return f.resultLimit.validity.valid?f.resultLimit.valueAsNumber:NaN
+}
+function applyPreset(preset){
+  if(!preset) return
+  f.quick.value=''
+  setCollapsed(false)
+  if(preset==='preReweight'||preset==='postReweight'){
+    const post=preset==='postReweight'
+    f.dateMin.value=post?'2023-05-21':''
+    f.dateMax.value=post?'':'2023-05-20'
+    return
   }
+  for(const key of ['a','b','delta']){
+    f[key+'Min'].value=f[key+'Max'].value=''
+  }
+  region=null
+  sort='delta'
+  desc=preset==='buff'
+  const bound=desc?'deltaMin':'deltaMax'
+  f[bound].value=desc?'0.01':'-0.01'
+  f.resultLimit.value='100'
 }
 function apply(reset=true){
   if(reset){page=0;excluded.clear()}
@@ -1498,25 +1579,27 @@ function apply(reset=true){
     if(values.some(Boolean)){
       const [min,max]=values.map(v=>key==='date'||!v?v:Number(v))
       limits.push(r=>r[key]!=null&&(min===''||r[key]>=min)&&(max===''||r[key]<=max))
-      chips.push(button(t(title)+' '+values.join(' ~ ')+' ×',()=>{f[key+'Min'].value=f[key+'Max'].value='';apply()}))
+      const label=[min!==''?'≥ '+min:'',max!==''?'≤ '+max:''].filter(Boolean).join(' · ')
+      chips.push(button(t(title)+' '+label+' ×',()=>{
+        f[key+'Min'].value=f[key+'Max'].value=''
+        apply()
+      }))
     }
   }
   if(author) chips.push(button(t('매퍼')+' '+author+' ×',()=>{f.mapper.value='';apply()}))
   if(levels.size!==names.length) chips.push(button([...levels].join(', ')+' ×',()=>{for(const c of f.level)c.checked=true;apply()}))
   if(region) chips.push(button(region.label()+' ×',()=>{region=null;apply()}))
+  $('filterCount').textContent=chips.length||''
+  const limit=resultLimit()
+  if(limit) chips.push(button(t('상위 {0}개',number(limit))+' ×',()=>{f.resultLimit.value='';apply()}))
   $('activeFilters').replaceChildren(...chips)
-  const preset=f.quick.value
   filtered=data.filter(r=>levels.has(r.d.difficulty)&&r.text.includes(q)&&r.m.levelAuthorName.toLowerCase().includes(author)&&
-    (!f.direction.value||Math.sign(r.delta)===Number(f.direction.value))&&limits.every(test=>test(r))&&quickFilter(r,preset))
-  if(preset==='buff'||preset==='nerf'){
-    filtered.sort((l,r)=>r.abs-l.abs||l.id-r.id)
-    filtered=filtered.slice(0,100)
-  }
-  if(region) filtered=filtered.filter(region.test)
+    limits.every(test=>test(r))&&(!region||region.test(r)))
   sortRows()
+  if(limit) filtered=filtered.slice(0,limit)
   const n=filtered.length,up=filtered.filter(r=>r.delta>0).length,down=filtered.filter(r=>r.delta<0).length
   const avg=n?round(filtered.reduce((s,r)=>s+r.delta,0)/n):null
-  const metrics=[['비교 난이도',number(n)],['상승',number(up),'up'],['하락',number(down),'down'],['변화 없음',number(n-up-down)],['평균 변화',n?signed(avg,3)+' ★':'—',color(avg)],['평균 절대 변화',n?(filtered.reduce((s,r)=>s+r.abs,0)/n).toFixed(3)+' ★':'—']]
+  const metrics=[['비교 난이도',number(n)],['상승',number(up),'up'],['하락',number(down),'down'],['변화 없음',number(n-up-down)],['평균 변화량',n?signed(avg,3)+' ★':'—',color(avg)]]
   $('metrics').replaceChildren(...metrics.map(([key,value,cls])=>{
     const el=node('div')
     el.append(node('small',t(key)),node('b',value,cls))
@@ -1527,17 +1610,10 @@ function apply(reset=true){
 }
 form.onsubmit=e=>e.preventDefault()
 form.oninput=e=>{
-  if(e.target===f.quick){
-    const q=f.quick.value
-    region=null
-    if(q==='buff'||q==='nerf'){
-      sort='delta'
-      desc=q==='buff'
-      f.direction.value=''
-    }else{sort='delta';desc=true}
-  }
+  if(e.target===f.quick) applyPreset(f.quick.value)
   apply()
 }
+$('resultLimit').oninput=()=>apply()
 $('clearFilters').onclick=()=>{form.reset();region=null;sort='delta';desc=true;apply()}
 function selection(){
   let n=0
@@ -1547,6 +1623,8 @@ function selection(){
   $('selectResults').disabled=!filtered.length
   $('selectResults').checked=!!n&&n===filtered.length
   $('selectResults').indeterminate=n>0&&n<filtered.length
+  $('csvToggle').disabled=!n
+  if(!n) showCsv(false)
   $('topCsv').disabled=$('csv').disabled=$('bplist').disabled=!n
 }
 $('selectResults').onchange=()=>{
@@ -1585,8 +1663,8 @@ function table(){
     const difficulty=node('td',shortName(r))
     difficulty.title=r.d.characteristic
     tr.append(td,title,difficulty,node('td',r.a.toFixed(2)),node('td',r.b.toFixed(2)),
-      node('td',signed(r.delta),color(r.delta)),node('td',r.abs.toFixed(2)),
-      node('td',r.bpm),node('td',r.plays==null?'—':number(r.plays)),node('td',r.date||'—'))
+      node('td',signed(r.delta),color(r.delta)),
+      node('td',r.bpm),node('td',r.plays==null?'—':number(r.plays)),node('td',r.date||'Null'))
     fragment.append(tr)
   }
   $('results').replaceChildren(fragment)
@@ -1604,18 +1682,33 @@ function exportResults(csv,limit){
   const title=$('compareTitle').value.trim()||$('compareTitle').placeholder
   const file=title.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,140)
   if(csv){
+    showCsv(false)
     const escape=value=>{
       const s=typeof value==='string'&&/^\s*[=+\-@]/.test(value)?"'"+value:String(value??'')
       return '"'+s.replaceAll('"','""')+'"'
     }
-    const header=['LeaderboardId','Key','Hash','Song','Artist','Mapper','Mode','Difficulty',...pair,'Delta','AbsoluteDelta','BPM','Plays','RankedAt']
-    const lines=rows.map(r=>[r.id,r.m.key,r.m.hash,r.song,r.m.songAuthorName,r.m.levelAuthorName,r.d.characteristic,r.d.difficulty,r.a,r.b,r.delta,r.abs,r.bpm,r.plays,r.date?r.d.rankedAt:null])
+    const header=['LeaderboardId','Key','Hash','Song','Artist','Mapper','Mode','Difficulty',...pair,'Delta','BPM','Plays','RankedAt']
+    const lines=rows.map(r=>[r.id,r.m.key,r.m.hash,r.song,r.m.songAuthorName,r.m.levelAuthorName,r.d.characteristic,r.d.difficulty,r.a,r.b,r.delta,r.bpm,r.plays,r.date?r.d.rankedAt:null])
     download((limit?pair.join('_vs_')+'_Top'+rows.length:file)+'.csv','\uFEFF'+[header,...lines].map(row=>row.map(escape).join(',')).join('\r\n'))
   }else{
     download(file+'.bplist',JSON.stringify({playlistTitle:title,playlistAuthor:fields.author.value,
       playlistDescription:pair.map(label).join(' → ')+' · '+rows.length+' difficulties',image:'',songs:group(rows)}))
   }
 }
+function showCsv(open){
+  $('csvPanel').hidden=!open
+  $('csvToggle').setAttribute('aria-expanded',open)
+}
+$('csvToggle').onclick=()=>showCsv($('csvPanel').hidden)
+for(const event of ['click','focusin']) document.addEventListener(event,e=>{
+  if(!$('csvPanel').hidden&&!$('exports').contains(e.target)) showCsv(false)
+})
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('csvPanel').hidden){
+    showCsv(false)
+    $('csvToggle').focus()
+  }
+})
 $('topCsv').onclick=()=>{
   if($('topN').reportValidity()) exportResults(true,$('topN').valueAsNumber)
 }
@@ -1727,7 +1820,7 @@ canvas.onpointermove=e=>{
   }
   tip.hidden=!closest
   if(closest){
-    tip.textContent=closest.song+' · '+shortName(closest)+'\n'+closest.a+' → '+closest.b+' ★ ('+signed(closest.delta)+')'
+    tip.textContent=closest.song+' · '+shortName(closest)+'\nA '+closest.a+' → B '+closest.b+' ★ ('+signed(closest.delta)+')'
     tip.style.left=Math.max(0,Math.min(canvas.clientWidth-tip.offsetWidth,x/720*canvas.clientWidth+10))+'px'
     tip.style.top=Math.max(0,y/720*canvas.clientHeight-tip.offsetHeight-10)+'px'
   }

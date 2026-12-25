@@ -7,23 +7,28 @@
 #compare{max-width:1580px;margin:auto;padding:22px 4% 0;--rose:#ff92a9;font-variant-numeric:tabular-nums}
 #compare .up{color:var(--mint)}#compare .down{color:var(--rose)}
 .wrap,.tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-#metrics{display:grid;grid-template-columns:repeat(6,1fr);margin:14px 0;gap:10px}
+#metrics{display:grid;grid-template-columns:repeat(5,1fr);margin:14px 0;gap:10px}
 #metrics div,#visual,#comparison,#filters{background:#191b26;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 #metrics b{font-size:22px;display:block}
 #filters,#visual,#comparison{margin:10px 0}
 #compare input:not([type=checkbox]),#compare select{width:auto;max-width:100%;margin:0}
 #filters #searchCompare,#compare #compareTitle{flex:1;min-width:150px}
-#limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}
+#limits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
 #limits label{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #limits span{grid-column:1/3}
-#limits input{min-width:0;font-size:12px;padding:7px}
+#limits input{height:36px;min-width:0;font-size:12px;padding:7px}
 #levels{gap:12px;margin-bottom:8px}
 #activeFilters button{font-size:12px;color:var(--purple)}
 #grid{overflow:auto;margin:12px 0;max-height:56vh;scrollbar-color:#515875 #171722}
 #compare table{width:100%;border-spacing:0;text-align:right;font-size:13px;white-space:nowrap}
 #compare thead{position:sticky;top:0;z-index:2;background:#242736}
-#columns button{font-size:12px;padding:9px 5px}
+#columns button{font-size:12px;padding:9px 0 9px 10px}
+#columns th:nth-child(2) button{padding:9px 10px 9px 0}
 #compare td,#compare th{padding:6px;border-bottom:1px solid var(--line)}
+#compare tr>:nth-child(n+4):nth-child(-n+6){width:clamp(88px,8vw,112px);min-width:88px;padding-inline:10px}
+#compare tr>:nth-child(4){box-shadow:inset 1px 0 #ffffff14}
+#compare tr>:nth-child(6){box-shadow:inset -1px 0 #ffffff14}
+#columns th:nth-child(n+4):nth-child(-n+6) button{padding-left:0}
 #results tr:hover{background:#27293b}
 #results tr:has(:checked){background:#202d35}
 #results tr{cursor:pointer}#results td:nth-child(2),#columns th:nth-child(2){text-align:left}
@@ -41,10 +46,56 @@
 #brush,#tip{position:absolute;pointer-events:none}
 #brush{border:1px solid white;background:#b7a0ff33}
 #tip{padding:8px;background:#0d0f19ee;border:1px solid #777;border-radius:8px;max-width:230px;font-size:12px;white-space:pre-line;overflow-wrap:anywhere}
-@media(max-width:760px){#generator{height:auto}#metrics{grid-template-columns:repeat(3,1fr)}#metrics div{padding:8px}#metrics b{font-size:16px}#compare{padding:12px}#views button{padding:7px}#compare #compareTitle{min-width:120px}#exportBar{position:static}}
+@media(max-width:760px){#generator{height:auto}#metrics{grid-template-columns:repeat(6,1fr)}#metrics div{grid-column:span 2}#metrics div:nth-last-child(-n+2){grid-column:span 3}#metrics div{padding:8px}#metrics b{font-size:16px}#compare{padding:12px}#views button{padding:7px}#compare #compareTitle{min-width:120px}#exportBar{position:static}}
 
 #versions{margin:12px 0}
 #versions select{max-width:75vw}
-#compare #topN{width:90px}
+#compare #topN{width:76px}
 #changes summary{cursor:pointer}
 #changeList{max-height:220px;overflow:auto;line-height:1.8}
+
+#compare #searchCompare{width:100%}
+#filterHead select{width:120px}
+#filterHead{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+#more{display:inline-flex;align-items:center;gap:8px;margin-right:auto;padding:8px 13px;background:#252838;border:1px solid #51566b;color:#e3e6f3}
+#more::after{content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 2px 3px 3px}
+#more[aria-expanded=true]{background:#79efce16;border-color:#79efce70;color:var(--mint)}
+#more[aria-expanded=true]::after{transform:rotate(225deg);margin-block:3px 0}
+#more:hover,#more:focus-visible{background:#79efce26;border-color:var(--mint);color:var(--mint)}
+#filterCount{display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:12px;background:var(--mint);color:#102823;font-size:12px;line-height:1}
+#filterCount:empty{display:none}
+@media(prefers-reduced-motion:no-preference){
+ #more{transition:background-color .15s,border-color .15s,color .15s}
+ #more::after{transition:transform .18s}
+}
+@media(max-width:480px){#more{gap:5px}#filterHead #more{padding-inline:9px}#filterHead select{max-width:100%}}
+#compare #resultLimit{width:95px}
+#versions label{display:grid;gap:4px;font-weight:bold}
+#versions button{align-self:end}
+@media(min-width:1050px){
+ #extra{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px}
+ #limits{display:contents}
+ #extra #limits label:last-child{grid-column:1}
+ #levels{grid-column:2/-1;margin-bottom:0;padding-top:24px}
+ #extra small{grid-column:1/-1}
+}
+#limits label:last-child{grid-column:1/-1}
+#limits label:last-child input{grid-column:1/-1;min-width:0}
+@media(max-width:900px){#limits label:nth-last-child(2){grid-column:span 2}}
+@media(max-width:580px){
+ #limits label:nth-last-child(2){grid-column:auto}
+ #filterHead{gap:4px}
+ #filterHead :is(select,button){font-size:12px;padding-inline:5px}
+}
+#exports{position:relative;margin-left:auto}
+#csvToggle{font-size:18px;padding:5px 12px}
+#csvPanel{position:absolute;width:max-content;bottom:calc(100% + 8px);right:0;display:grid;grid-template-columns:auto 1fr;gap:10px;padding:14px;background:#202331;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 32px #0008;z-index:5}
+#csvPanel b,#csv{grid-column:1/-1}
+@media(max-width:900px){#limits{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){
+ #limits{grid-template-columns:minmax(0,1fr)}
+ #limits label:last-child{grid-column:auto}
+ #filters #searchCompare,#compare #compareTitle{flex-basis:100%}
+ #chosen{width:100%}
+ #bplist{flex:1}
+}

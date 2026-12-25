@@ -133,6 +133,10 @@ function intervals(s){
   }
   return out
 }
+// An empty key sorts legacy records before every ISO timestamp.
+function rankedTime(d){
+  return d.rankedAt&&!d.rankedAt.startsWith('1970-')?d.rankedAt:''
+}
 function filterEntries(db,s){
   const diffs=new FormData(form).getAll('diff')
   const exclude=s.exclude.toLowerCase().split(',').map(x=>x.trim()).filter(Boolean)
@@ -142,13 +146,13 @@ function filterEntries(db,s){
     diffs.includes(d.difficulty)&&(!s.characteristic||s.characteristic===d.characteristic)&&
     text.includes(s.query.trim().toLowerCase())&&m.levelAuthorName.toLowerCase().includes(s.mapper.trim().toLowerCase())&&
     !exclude.some(k=>text.includes(k))&&match(m.bpm,'bpm')&&match(d.plays,'plays')&&
-    (!s.dateMin||d.rankedAt?.slice(0,10)>=s.dateMin)&&(!s.dateMax||d.rankedAt?.slice(0,10)<=s.dateMax))
+    (!s.dateMin||rankedTime(d).slice(0,10)>=s.dateMin)&&(!s.dateMax||rankedTime(d).slice(0,10)<=s.dateMax))
   const byStars=direction=>(a,b)=>
     direction*(a.d.stars-b.d.stars)||a.d.leaderboardId-b.d.leaderboardId
   return results.sort({
     high:byStars(-1),low:byStars(1),
     plays:(a,b)=>(b.d.plays??-1)-(a.d.plays??-1),bpm:(a,b)=>b.m.bpm-a.m.bpm,
-    date:(a,b)=>(b.d.rankedAt||'').localeCompare(a.d.rankedAt||''),title:(a,b)=>a.m.songName.localeCompare(b.m.songName)
+    date:(a,b)=>rankedTime(b.d).localeCompare(rankedTime(a.d)),title:(a,b)=>a.m.songName.localeCompare(b.m.songName)
   }[s.sort])
 }
 function group(entries){
@@ -193,7 +197,7 @@ function summary(){
   $('all').indeterminate=chosen.length>0&&chosen.length<count
   $('all').disabled=!count
   $('save').disabled=!chosen.length||busy
-  $('save').textContent=fields.mode.value==='single'?t('↓  .bplist 저장'):t('↓  {0}개 ZIP 저장',chosen.length)
+  $('save').textContent=fields.mode.value==='single'?t('↓  플레이리스트 저장'):t('↓  {0}개 ZIP 저장',chosen.length)
 }
 function show(title){
   $('heading').textContent=title
